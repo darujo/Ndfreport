@@ -45,7 +45,7 @@ public class PayController {
     }
 
     @GetMapping("/pay")
-    public String getListPay3(@RequestParam(required = false, name = "OutSum") String outSum,
+    public String getListPay (@RequestParam(required = false, name = "OutSum") String outSum,
                               @RequestParam(required = false, name = "InvId") String invId,
                               @RequestParam(required = false, name = "Fee") String fee,
                               @RequestParam(required = false, name = "EMail") String eMail,

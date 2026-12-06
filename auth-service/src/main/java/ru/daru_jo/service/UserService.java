@@ -251,6 +251,9 @@ public class UserService {
     }
 
     public String getHash(User user) {
+        log.warn(user.getNikName());
+        log.warn("{}:", user.hashCode());
+        log.warn(HashService.getSHA256(user.hashCode() + ":" + codePas));
         return HashService.getSHA256(user.hashCode() + ":" + codePas);
     }
 
@@ -262,7 +265,7 @@ public class UserService {
     }
 
     public void sendCode(User user) {
-        if (user.getCodeEmail().isEmpty()){
+        if (user.getCodeEmail() == null || user.getCodeEmail().isEmpty()){
             throw new ResourceNotFoundRunTime("Почта уже подтверждена.");
         }
         defaultEmailService.sendSimpleEmail(user.getNewEmail(), "Подтверждение почты", "Для подтверждения почты перейдите по " + UrlService.getUrlNewUser(user.getNikName(), getHash(user)));

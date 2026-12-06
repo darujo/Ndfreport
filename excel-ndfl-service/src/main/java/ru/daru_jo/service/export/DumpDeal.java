@@ -9,6 +9,7 @@ import ru.daru_jo.entity.*;
 import ru.daru_jo.helper.ExcelHelper;
 import ru.daru_jo.model.*;
 import ru.daru_jo.service.IncomeService;
+import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.db.ValuteService;
 import ru.daru_jo.service.db.ExpenditureService;
 import ru.daru_jo.service.db.RevenueService;
@@ -31,26 +32,6 @@ public class DumpDeal {
     private ExpenditureService expenditureService;
     private ValuteService valuteService;
     private DumpCoupon dumpCoupon;
-
-    @Autowired
-    public void setRevenueService(RevenueService revenueService) {
-        this.revenueService = revenueService;
-    }
-
-    @Autowired
-    public void setExpenditureService(ExpenditureService expenditureService) {
-        this.expenditureService = expenditureService;
-    }
-
-    @Autowired
-    public void setValuteService(ValuteService valuteService) {
-        this.valuteService = valuteService;
-    }
-
-    @Autowired
-    public void setDumpCoupon(DumpCoupon dumpCoupon) {
-        this.dumpCoupon = dumpCoupon;
-    }
 
     public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year, double amount) {
         Move move = addMove(orderAccountList);
@@ -252,7 +233,8 @@ public class DumpDeal {
             int colRow = getColRow(revenueModel);
 
             double amountRevenue = createRows(wb, sheet, rowNum.incrementAndGet(), 0, revenueModel);
-            double amountExpenditure = createRows(wb, sheet, rowNum.get(), 9, revenueModel.getExpenditureModelList());
+            FinanceResultService.addCode( revenueModel.getCode(),revenueModel.getAmountInCur());
+            double amountExpenditure = createRows(wb, sheet, rowNum.get(), 9, revenueModel.getExpenditureModelList(),revenueModel.getCode());
             rowNum.set(rowNum.get() + colRow);
 
             createResult(wb, sheet, rowNum.get(), 0, "Итого доход по операции", amountRevenue, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
@@ -311,7 +293,7 @@ public class DumpDeal {
         return movementModel.getAmount();
     }
 
-    private static Double createRows(Workbook wb, Sheet sheet, Integer rowNum, int cellStart, List<? extends MovementModel> movementList) {
+    private static Double createRows(Workbook wb, Sheet sheet, Integer rowNum, int cellStart, List<? extends MovementModel> movementList, String codeRev) {
 
         double amountAll = 0f;
         for (MovementModel movementModel : movementList) {
@@ -319,6 +301,7 @@ public class DumpDeal {
             amountAll = amountAll + createRows(wb, sheet, rowNum++, cellStart, movementModel);
 
         }
+        FinanceResultService.addCode(codeRev,-1 * amountAll);
         return amountAll;
 
     }
@@ -334,5 +317,23 @@ public class DumpDeal {
 
     }
 
+    @Autowired
+    public void setRevenueService(RevenueService revenueService) {
+        this.revenueService = revenueService;
+    }
 
+    @Autowired
+    public void setExpenditureService(ExpenditureService expenditureService) {
+        this.expenditureService = expenditureService;
+    }
+
+    @Autowired
+    public void setValuteService(ValuteService valuteService) {
+        this.valuteService = valuteService;
+    }
+
+    @Autowired
+    public void setDumpCoupon(DumpCoupon dumpCoupon) {
+        this.dumpCoupon = dumpCoupon;
+    }
 }

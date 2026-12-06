@@ -16,7 +16,6 @@ import ru.daru_jo.specifications.Specifications;
 
 import java.sql.Timestamp;
 
-
 @Service
 @Slf4j
 public class ValuteService {
@@ -38,22 +37,22 @@ public class ValuteService {
     @PostConstruct
     public void init() {
 
-//        LocalDate date = LocalDate.now();
-//        log.info("Удаление курсов ");
-//        cursValRepository.deleteAll();
-//        log.info("Загрузка курсов валют");
-//
-//        long curTime = System.nanoTime();
-//        int days = 365 * 4 + 1;
-//        for (int i = 0; i < days; i++) {
-//            loadValCurs(Timestamp.valueOf(date.atStartOfDay()));
-//            log.info("Загружен {}", date);
-//            date = date.minusDays(1l);
-//
-//        }
-//        float time_last = (curTime - System.nanoTime()) * 0.000000001f;
-//        log.info("Время выполнения loadValCurs {} за {}", time_last, days);
+     /*   LocalDate date = LocalDate.now();
+        log.info("Удаление курсов ");
+        cursValRepository.deleteAll();
+        log.info("Загрузка курсов валют");
 
+        long curTime = System.nanoTime();
+        int days = 365 * 4 + 1;
+        for (int i = 0; i < days; i++) {
+            loadValCurs(Timestamp.valueOf(date.atStartOfDay()));
+            log.info("Загружен {}", date);
+            date = date.minusDays(1L);
+
+        }
+        float time_last = (curTime - System.nanoTime()) * 0.000000001f;
+        log.info("Время выполнения loadValCurs {} за {}", time_last, days);
+*/
     }
 
     public void updateCurrObject(@NonNull CurrencyModel currencyModel) {

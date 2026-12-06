@@ -12,6 +12,9 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 public class ExcelHelper {
+    public static Workbook createWorkbook() {
+            return new XSSFWorkbook();
+    }
     public static Workbook readWorkbook(String filename) {
         try {
             return new XSSFWorkbook(new File(filename));

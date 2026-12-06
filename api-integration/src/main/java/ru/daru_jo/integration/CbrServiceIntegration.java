@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import ru.daru_jo.dto.ValCurs;
+import ru.daru_jo.exceptions.ResourceNotFoundRunTime;
 
 import java.util.Date;
 import java.text.SimpleDateFormat;
@@ -17,8 +18,8 @@ import java.text.SimpleDateFormat;
 @ConditionalOnMissingClass
 public class CbrServiceIntegration  extends ServiceIntegration {
     @Autowired
-    public void setWebClient(WebClient webClientPay) {
-        super.setWebClient(webClientPay);
+    public void setWebClient(WebClient webClientCbr) {
+        super.setWebClient(webClientCbr);
     }
 
     SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
@@ -36,7 +37,7 @@ public class CbrServiceIntegration  extends ServiceIntegration {
                     .doOnError(throwable -> log.error(throwable.getMessage()))
                     .block();
         } catch (RuntimeException ex) {
-            throw new RuntimeException("ЦБ не доступен " + ex.getMessage());
+            throw new ResourceNotFoundRunTime("ЦБ не доступен " + ex.getMessage());
         }
     }
 

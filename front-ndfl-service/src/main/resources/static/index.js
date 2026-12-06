@@ -33,7 +33,7 @@ angular.module('ndflService').controller('indexController', function ($rootScope
 
     $location.backPage = function () {
         $scope.getUser();
-        if (myHash === "userPassword".toLowerCase()) {
+        if (myHash === "password_change".toLowerCase()) {
             console.log("-----2----")
             $location.path("").search({});
         } else {
@@ -60,9 +60,10 @@ angular.module('ndflService').controller('indexController', function ($rootScope
                     console.log(response)
                     $scope.UserLogin = response.data;
                     $location.UserLogin = $scope.UserLogin;
-                    if ($scope.UserLogin.passwordChange && myPath !== undefined && !myPath.startsWith("/recovery_pass")) {
+                    console.log("recovery_pass = ?", $scope.UserLogin.passwordChange, myPath)
+                    if ($scope.UserLogin.passwordChange && (myPath === undefined || !myPath.startsWith("/recovery_pass"))) {
                         console.log("-----4----")
-                        $location.openPath('/userPassword'.toLowerCase());
+                        $location.openPath('/password_change'.toLowerCase());
 
                     }
 

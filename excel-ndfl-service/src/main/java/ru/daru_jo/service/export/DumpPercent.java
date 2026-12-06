@@ -10,6 +10,7 @@ import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.helper.ExcelHelper;
 import ru.daru_jo.model.PercentModel;
 import ru.daru_jo.service.IncomeService;
+import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.db.PercentService;
 import ru.daru_jo.service.db.ValuteService;
 import ru.daru_jo.type.AssetType;
@@ -95,7 +96,7 @@ public class DumpPercent {
             IncomeService.addCell(wb, row, cellStartRow, percentModel.getAmount(), IncomeService.getFontStyle(wb, (short) 9));
             cellStartRow++;
             IncomeService.addCell(row, cellStartRow, ValuteService.getCountry(percentModel.getCurrencyCode()), IncomeService.getFontStyle(wb, (short) 9));
-
+            FinanceResultService.addCode(percentModel.getTypeOfCode(), percentModel.getAmountInCur());
 
         }
     }

@@ -12,7 +12,18 @@ public enum ColorImp implements ColorInterface {
     EXPENDITURE_RESULT(244,212,190),
     COLUMN_HEAD(230,239,221),
     TABLE_RESULT(237,222,242),
-    RESULT(218,190,228);
+    RESULT(218,190,228),
+
+    FINANCE_HEAD(125,37,68),
+    FINANCE_TABLE_HEAD(211,107,144),
+    FINANCE_TABLE_HEAD_ROW(238,188,188),
+    FINANCE_TABLE_HEAD_RESULT(208,206,206),
+
+    TAX_HEAD_ONE (125,37,68),
+    TAX_HEAD_TWO (168,50,92),
+    TAX_HEAD_THREE (211,107,144)
+    ;
+
 
     private final int red;
     private final int green;

@@ -45,7 +45,7 @@
         console.log($scope.User);
         if (!sendSave) {
             sendSave = true;
-            $http.post(constPatchUser + "/users/user/create", $scope.User)
+            $http.post(constPatchUser + "/users/system/user/create", $scope.User)
                 .then(function (response) {
                     console.log("Save response")
                     console.log(response);

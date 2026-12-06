@@ -2,7 +2,7 @@ package ru.daru_jo.service;
 
 public class UrlService {
     // TODO сделать реальный адрес
-    private static final String URL = "https://178.20.40.174:777/#!";
+    private static final String URL = "https://ndfl.sheduler.ru/#!";
 //    private static final String URL = "https://localhost:777/#!";
 
     public static String getUrl(String url, String name) {

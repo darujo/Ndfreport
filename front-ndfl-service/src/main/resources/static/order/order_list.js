@@ -72,6 +72,7 @@ angular.module('ndflService').controller('orderListController', function ($scope
         window.location =constPatchOrder +'/document';
     };
     $scope.getOrderDoc777 = function () {
+        console.log("getOrderDoc777")
         $http.get(constPatchOrder + "/document"
             , {
                 responseType: 'arraybuffer',

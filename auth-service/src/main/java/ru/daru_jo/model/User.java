@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.sql.Timestamp;
+import java.util.Objects;
 
 @Data
 @Entity
@@ -85,6 +86,16 @@ public class User {
         this.recovery = recovery;
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        User user = (User) o;
+        return Objects.equals(id, user.id) && Objects.equals(nikName, user.nikName) && Objects.equals(password, user.password) && Objects.equals(firstName, user.firstName) && Objects.equals(lastName, user.lastName) && Objects.equals(patronymic, user.patronymic) && Objects.equals(email, user.email) && Objects.equals(newEmail, user.newEmail);
+    }
 
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, nikName, password, firstName, lastName, patronymic, email, newEmail);
+    }
 }
 

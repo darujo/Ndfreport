@@ -10,7 +10,7 @@ angular.module('ndflService').controller('recoveryPassController', function ($sc
 
     if (code === null) {
         console.log("code === null")
-        $location.openPath("/")
+        $location.openPath("/password_change")
     }
     let sendSave = false;
     $scope.recoveryPass = function () {
@@ -42,7 +42,7 @@ angular.module('ndflService').controller('recoveryPassController', function ($sc
             }, function errorCallback(response) {
                 sendSave = false;
                 console.log(response.data);
-                if ($location.checkAuthorized(response)) {
+                if ($location.checkAuthorized(response,true)) {
 
                     alert(response.data.message);
                 }

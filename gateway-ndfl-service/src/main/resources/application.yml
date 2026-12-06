@@ -1,11 +1,11 @@
 server:
   port: 777
-  ssl:
+#  ssl:
 #    keytool -genkey -alias tomcat -storetype PKCS12 -keyalg RSA -keysize 2048 -keystore keystore.p12  -validity 3650
-    key-store: classpath:keystore.p12
-    key-store-password: 53975397
-    keyStoreType: PKCS12
-    keyAlias: tomcat
+#    key-store: classpath:keystore.p12
+#    key-store-password: 53975397
+#    keyStoreType: PKCS12
+#    keyAlias: tomcat
 
 spring:
   main:
@@ -22,7 +22,7 @@ spring:
           globalcors:
             cors-configurations:
               '[/**]':
-                allowedOrigins: "https://178.20.40.174:8285,https://localhost:8285"
+                allowedOrigins: "https://test.darujo.ru:5555,https://ndfl.sheduler.ru,https://178.20.40.174:8285,https://localhost:8285"
                 allowedMethods:
                   - GET
                   - POST
@@ -53,19 +53,17 @@ spring:
                 - Path=/users/system/**
               filters:
                 - StripPrefix=0
-                - PrefixPath=/app-auth/
+                - PrefixPath=/app-auth
+#                - JwtAuthFilter
             - id: user-admin-service
               uri: "http://localhost:8283"
               predicates:
                 - Path=/users/**
               filters:
                 - StripPrefix=0
-                - PrefixPath=/app-auth/
+                - PrefixPath=/app-auth
                 - JwtAuthFilter
-            - id: udaru
-              uri: "http://localhost:8080"
-              predicates:
-                - Host=**.darujo.ru:*
+
 
             - id: auth-service
               uri: "http://localhost:8283"
@@ -94,8 +92,8 @@ spring:
             - id: robo-service
               uri: "http://localhost:8282"
               predicates:
-                - Path=/robopay/pay*
-                - RemoteAddr=185.59.216.65,185.59.217.65
+                - Path=/robopay/**
+                - RemoteAddr=185.59.216.65,185.59.217.65,127.0.0.1
               filters:
                 - StripPrefix=1
                 - PrefixPath=/app-robo/v1/pay
@@ -108,7 +106,7 @@ spring:
                 - Path=/app/**
               filters:
                 - StripPrefix=1
-                - PrefixPath=/app-front/
+                - PrefixPath=/app-front
 #            - JwtAuthFilter
             - id: front-add
               uri: "http://localhost:8285"

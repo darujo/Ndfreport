@@ -103,7 +103,7 @@ angular.module('ndflService').config(function ($routeProvider) {
         })
         .when('/password_change', {
             templateUrl: 'user/user_password.html',
-            controller: 'userController',
+            controller: 'userChangeController',
             resolve: {
                 LazyLoadCtrl: ['$ocLazyLoad', function ($ocLazyLoad) {
                     return $ocLazyLoad.load('password_change'); // Resolve promise and load before view

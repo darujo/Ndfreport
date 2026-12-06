@@ -17,6 +17,7 @@ import ru.daru_jo.model.ResultRow;
 import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.DividendService;
 import ru.daru_jo.service.db.DividendTaxService;
+import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.db.ValuteService;
 import ru.daru_jo.type.ColorImp;
 
@@ -62,7 +63,7 @@ public class DumpDividend {
 
     private void dumpAccount(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, Map<String, Map<Timestamp, Map<String, DividendModel>>> currencyDateCodeDividendMap) {
         currencyDateCodeDividendMap.forEach((currency, dateCodeDividendModelMap) ->
-                dumpCurrency(wb,sheet,rowNum,account,currency,currencyDateCodeDividendMap.get(currency)));
+                dumpCurrency(wb, sheet, rowNum, account, currency, currencyDateCodeDividendMap.get(currency)));
     }
 
     private void dumpCurrency(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, String currency, Map<Timestamp, Map<String, DividendModel>> dateCodeDividendModelMap) {
@@ -158,7 +159,7 @@ public class DumpDividend {
 
 
         IncomeService.addCell(row, cellStartRow, dividendModel.getCountry(), IncomeService.getFontStyle(wb, (short) 9));
-
+        FinanceResultService.addCode(dividendModel.getTypeOf(), dividendModel.getAmount());
         return dividendModel.getAmount();
     }
 
@@ -183,7 +184,7 @@ public class DumpDividend {
 
         IncomeService.addCell(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getAmount(), IncomeService.getFontStyle(wb, (short) 9));
         cellStartRow++;
-
+        FinanceResultService.addCode(dividendModel.getDividendRevenueModel().getTypeOf(), -1 * dividendModel.getDividendTaxModel().getAmount());
         double taxPay = dividendModel.getDividendRevenueModel().getAmount() * 0.1 >= dividendModel.getDividendTaxModel().getAmount()
                 ?
                 dividendModel.getDividendTaxModel().getAmount()
@@ -191,10 +192,11 @@ public class DumpDividend {
                 dividendModel.getDividendRevenueModel().getAmount() * 0.1;
 
         IncomeService.addCell(wb, row, cellStartRow, taxPay, IncomeService.getFontStyle(wb, (short) 9));
-        Double tax = dividendModel.getDividendRevenueModel().getAmount() * 0.13 - taxPay;
+        FinanceResultService.addCode("credit in",taxPay);
+        double tax = dividendModel.getDividendRevenueModel().getAmount() * 0.13 - taxPay;
         cellStartRow++;
         IncomeService.addCell(wb, row, cellStartRow, tax, IncomeService.getFontStyle(wb, (short) 9));
-
+        FinanceResultService.addCode("payment",tax);
         return taxPay;
     }
 

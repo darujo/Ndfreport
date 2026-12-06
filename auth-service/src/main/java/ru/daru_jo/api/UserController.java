@@ -51,7 +51,7 @@ public class UserController {
                         user.getTextPassword()));
     }
 
-    @PostMapping("/user/create")
+    @PostMapping("/system/user/create")
     public UserEditDto createUser(@RequestBody UserEditDto user) {
         user.setId(null);
         return UserConvertor.getUserEditDto(

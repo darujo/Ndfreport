@@ -15,14 +15,14 @@ import ru.daru_jo.properties.CbrServiceProperty;
         CbrServiceProperty.class
 )
 public class AppConfigCbr extends WebClientConfig {
-    private ru.daru_jo.properties.CbrServiceProperty calendarServiceProperty;
+    private ru.daru_jo.properties.CbrServiceProperty cbrServiceProperty;
     @Autowired
-    public void setCalendarServiceProperty(CbrServiceProperty calendarServiceProperty){
-        this.calendarServiceProperty = calendarServiceProperty;
+    public void setCbrServiceProperty(CbrServiceProperty calendarServiceProperty){
+        this.cbrServiceProperty = calendarServiceProperty;
     }
 
     @Bean
-    public WebClient webClientCalendar(){
-        return webClient(calendarServiceProperty);
+    public WebClient webClientCbr(){
+        return webClient(cbrServiceProperty);
     }
 }
