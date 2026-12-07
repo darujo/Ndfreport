@@ -38,7 +38,7 @@ public class FileController {
 
     @GetMapping("/document")
     public DeferredResult<ResponseEntity<Resource>> asyncDownload(@RequestParam(required = false) List<Long> orderId,
-                                                                  @RequestHeader(required = false) String username) {
+                                                                  @RequestHeader String username) {
         DeferredResult<ResponseEntity<Resource>> deferredResult = new DeferredResult<>(600000L); // 60-секундный таймаут
         fileService.getOrderReport(username, orderId, deferredResult);
         return deferredResult;

@@ -41,6 +41,8 @@ public class UserConvertor {
                 null,
                 user.getEmail(),
                 null,
+                null,
+                null,
                 null);
     }
 }

@@ -29,7 +29,7 @@ public class PayController {
     }
 
     @GetMapping("/{id}")
-    public PayDTO sendPay(@PathVariable Long id) {
+    public PayDTO getPay(@PathVariable Long id) {
         return PayConverter.getPayDto(payService.getPayList(id));
     }
 

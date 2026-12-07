@@ -101,6 +101,10 @@ public class UserService {
                 user.setEmail(userSave.getEmail());
                 user.setRecovery(userSave.getRecovery());
             }
+            user.setAdmin(userSave.getAdmin());
+            if (!userSave.getAdmin()) {
+                user.setNikUse(userSave.getNikUse());
+            }
         } else {
             checkNull(user.getNewEmail(), "почта");
             if (userRepository.findByNikNameIgnoreCase(user.getNikName()).isPresent()) {
@@ -110,7 +114,7 @@ public class UserService {
             newEmail = true;
         }
         user = userRepository.save(user);
-        if(newEmail) {
+        if (newEmail) {
             sendCode(user);
         }
         return user;
@@ -130,7 +134,7 @@ public class UserService {
             return new User(-1L, nikName, hashPassword(
                     "Приносить пользу миру — это единственный способ стать счастливым."),
 
-                    null, null, null, false, false, null, null, null, null, null);
+                    null, null, null, false, false, null, null, null, null, null, null, null);
         }
         return findByNikName(nikName).orElseThrow(() -> new UsernameNotFoundException("Не найден пользователь по логину " + nikName));
     }
@@ -225,10 +229,11 @@ public class UserService {
             } else {
                 throw new ResourceNotFoundRunTime("Почта не совпадает");
             }
-        } catch (UsernameNotFoundException ex){
+        } catch (UsernameNotFoundException ex) {
             throw new ResourceNotFoundRunTime(ex.getMessage());
         }
     }
+
     @Transactional
     public boolean restorePassword(String nikName, String code) {
         User user = loadUserByNikName(nikName);
@@ -265,9 +270,21 @@ public class UserService {
     }
 
     public void sendCode(User user) {
-        if (user.getCodeEmail() == null || user.getCodeEmail().isEmpty()){
+        if (user.getCodeEmail() == null || user.getCodeEmail().isEmpty()) {
             throw new ResourceNotFoundRunTime("Почта уже подтверждена.");
         }
         defaultEmailService.sendSimpleEmail(user.getNewEmail(), "Подтверждение почты", "Для подтверждения почты перейдите по " + UrlService.getUrlNewUser(user.getNikName(), getHash(user)));
+    }
+
+    @Transactional
+    public boolean changeUser(String username, String nikName) {
+        User user = findByNikName(username).orElseThrow(() -> new ResourceNotFoundRunTime("Пользователь не найден"));
+        if (user.getAdmin()){
+            user.setNikUse(nikName);
+            userRepository.save(user);
+        } else {
+            throw new ResourceNotFoundRunTime("Пользователь не Админ");
+        }
+        return true;
     }
 }

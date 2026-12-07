@@ -62,21 +62,30 @@ angular.module('ndflService').controller('orderListController', function ($scope
         console.log("pay");
         $location.path('/pay').search({orderId: orderId});
     };
-    $scope.getOrderDoc = function (orderId) {
-        console.log("getOrderDoc");
-        window.location =constPatchOrder +'/document?orderId=' +  orderId;
-    };
+    // $scope.getOrderDoc = function (orderId) {
+    //     console.log("getOrderDoc");
+    //     window.location =constPatchOrder +'/document?orderId=' +  orderId;
+    // };
+    //
+    // $scope.getOrderDocAll = function () {
+    //     console.log("getOrderDoc");
+    //     window.location =constPatchOrder +'/document';
+    // };
 
-    $scope.getOrderDocAll = function () {
-        console.log("getOrderDoc");
-        window.location =constPatchOrder +'/document';
-    };
-    $scope.getOrderDoc777 = function () {
-        console.log("getOrderDoc777")
+    $scope.loadDoc = false;
+    $scope.getOrderDoc = function (orderId) {
+        console.log("getOrderDoc")
+
+        if ($scope.loadDoc){
+            alert("Ожидайте обрабатывается запрос")
+            return;
+        }
+        $scope.loadDoc = true;
         $http.get(constPatchOrder + "/document"
             , {
                 responseType: 'arraybuffer',
                 params: {
+                    orderId : orderId ? orderId : null
                     //Required params
                 },
             }).then(function (response) {
@@ -84,7 +93,7 @@ angular.module('ndflService').controller('orderListController', function ($scope
                 console.log(response.headers('content-disposition'))
 
                 let downloadLink = document.createElement("a");
-
+            $scope.loadDoc = false;
             document.body.appendChild(downloadLink);
             downloadLink.style = "display: none";
             console.log(response)
@@ -103,47 +112,57 @@ angular.module('ndflService').controller('orderListController', function ($scope
             downloadLink.href = (window.URL || window.webkitURL).createObjectURL(file);
             downloadLink.download = fName;
             downloadLink.click();
+
             return response;
-        });
-    }
-    $scope.getOrderDoc7778 = function () {
-        console.log("getOrderDoc");
-        $http({
-            url: constPatchOrder + "/document",
-            method: "get",
-            // params: {
-            //     orderId: orderId
-            // },
-            transformResponse: angular.identity,
-            responseType: 'blob'
-
-
-        }).then(function (response) {
-            console.log("response :");
-            console.log(response);
-            let filename = "1.zip"
-            let dataType = "application/octet-stream";
-            console.log(dataType)
-            let binaryData = [];
-            binaryData.push(response);
-            let downloadLink = document.createElement('a');
-            downloadLink.href = window.URL.createObjectURL(new Blob(binaryData, { type: dataType }));
-            if (filename) {
-                downloadLink.setAttribute('download', filename);
-            }
-            document.body.appendChild(downloadLink);
-            downloadLink.click();
-            // $scope.OrderList = response.data._embedded.orderDTOList;
-            // $scope.load = false;
         }, function errorCallback(response) {
-            // $scope.load = false;
+            $scope.loadDoc = false;
             console.log(response)
             if ($location.checkAuthorized(response)) {
                 //     alert(response.data.message);
             }
 
         });
-    };
+    }
+
+    // $scope.load = false;
+    // $scope.getOrderDoc7778 = function () {
+    //     console.log("getOrderDoc");
+    //     $http({
+    //         url: constPatchOrder + "/document",
+    //         method: "get",
+    //         // params: {
+    //         //     orderId: orderId
+    //         // },
+    //         transformResponse: angular.identity,
+    //         responseType: 'blob'
+    //
+    //
+    //     }).then(function (response) {
+    //         console.log("response :");
+    //         console.log(response);
+    //         let filename = "1.zip"
+    //         let dataType = "application/octet-stream";
+    //         console.log(dataType)
+    //         let binaryData = [];
+    //         binaryData.push(response);
+    //         let downloadLink = document.createElement('a');
+    //         downloadLink.href = window.URL.createObjectURL(new Blob(binaryData, { type: dataType }));
+    //         if (filename) {
+    //             downloadLink.setAttribute('download', filename);
+    //         }
+    //         document.body.appendChild(downloadLink);
+    //         downloadLink.click();
+    //         // $scope.OrderList = response.data._embedded.orderDTOList;
+    //         // $scope.load = false;
+    //     }, function errorCallback(response) {
+    //         // $scope.load = false;
+    //         console.log(response)
+    //         if ($location.checkAuthorized(response)) {
+    //             //     alert(response.data.message);
+    //         }
+    //
+    //     });
+    // };
 
     $scope.deleteOrder = function (orderId) {
         $http.delete(constPatchOrder + "/" + orderId)

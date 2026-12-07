@@ -64,9 +64,6 @@ public class OrderService {
             return payServiceIntegration.getPay(order.getId());
         } catch (ResourceNotFoundException ignore) {
             try {
-                if (order.getCount() == null){
-                    return null;
-                }
                 return payServiceIntegration.sendPay(new PayDTO(null, null, order.getId(), getPay(order.getCount()), "Оплата заказа " + order.getId(), null, null, null, null));
 
             } catch (ResourceNotFoundRunTime ex) {
@@ -78,7 +75,9 @@ public class OrderService {
     }
     public static double getPay(Integer count){
         double sum;
-        if (count < 100){
+        if (count == null || count == 0){
+           sum = 0;
+        } else if (count < 100){
             sum =  2000;
         } else if (count < 200){
             sum =  3500;

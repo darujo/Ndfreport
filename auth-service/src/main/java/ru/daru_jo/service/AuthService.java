@@ -71,10 +71,14 @@ public class AuthService implements UserDetailsService {
         if (user.isBlock()) {
             throw new ResourceNotFoundRunTime("Пользователь заблокирован");
         }
-        user = userService.saveUser(user);
         return user;
     }
 
+    public @NonNull User setUser(@NonNull String username) throws UsernameNotFoundException {
+        User user = getUser(username);
+        user = userService.saveUser(user);
+        return user;
+    }
 
     @Transactional
     public String createAuthToken(String userName) {
@@ -84,7 +88,7 @@ public class AuthService implements UserDetailsService {
 
     @Transactional
     public String newToken(String userName) {
-        User user = getUser(userName);
+        User user = setUser(userName);
         return jwtTokenUtils.generateToken(user);
 
     }

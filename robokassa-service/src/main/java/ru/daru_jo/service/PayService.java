@@ -43,6 +43,9 @@ public class PayService {
 
             }
         }
+        if (pay.getAmount() == null || pay.getAmount() == 0){
+            pay.setCompleted(true);
+        }
         return save(pay);
 
     }

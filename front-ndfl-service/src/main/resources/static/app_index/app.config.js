@@ -1,5 +1,5 @@
 angular.module('ndflService').config(["$ocLazyLoadProvider", function ($ocLazyLoadProvider) {
-    let ver = "1.1"
+    let ver = "1.2"
     $ocLazyLoadProvider.config({
         'debug': true, // For debugging 'true/false'
         'events': true, // For Event 'true/false'

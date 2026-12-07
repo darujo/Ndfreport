@@ -41,11 +41,21 @@ public class FinanceResultService {
     }
 
     public static Map<String,Double> getCodePlus(){
-        return codePlus.get();
+        Map<String,Double> map = codePlus.get();
+        if(map == null){
+            map = new HashMap<>();
+            codePlus.set(map);
+        }
+        return map;
     }
 
     public static Map<String,Double> getCodeMinus(){
-        return codeMinus.get();
+        Map<String,Double> map = codeMinus.get();
+        if(map == null){
+            map = new HashMap<>();
+            codeMinus.set(map);
+        }
+        return map;
     }
 
     public static Double getCodePlus(String code){

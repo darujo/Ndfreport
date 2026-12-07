@@ -153,7 +153,7 @@ public class ScheduleService implements AutoCloseable {
             orderList = orderIdList.stream().map(id -> orderService.findById(id).orElseThrow(() -> new ResourceNotFoundRunTime("Не найден заказ с id =" + id))).toList();
         }
         orderList = orderList.stream().filter(order ->
-                orderService.getPay(order).getIsCompleted()).toList();
+                orderService.getPay(order)!= null && orderService.getPay(order).getIsCompleted()).toList();
 
         // todo убрать
         if (orderList.isEmpty()) {

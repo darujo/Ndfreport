@@ -20,7 +20,13 @@ public class JwtTokenUtils {
 
     public String generateToken(User userDetails) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("username", userDetails.getNikName());
+        if(userDetails.getAdmin() && userDetails.getNikUse() != null) {
+            claims.put("username", userDetails.getNikUse());
+            claims.put("origin_user", userDetails.getNikName());
+        } else {
+            claims.put("username", userDetails.getNikName());
+            claims.put("origin_user", userDetails.getNikName());
+        }
         Date issuedDate = new Date();
         Date expiredDate = new Date(issuedDate.getTime() + lifeTimeToken);
         return Jwts.builder()

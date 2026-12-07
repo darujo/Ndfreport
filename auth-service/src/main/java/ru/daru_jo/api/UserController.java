@@ -88,7 +88,7 @@ public class UserController {
 
     @PostMapping("/user/password/change")
     public boolean changePassword(@RequestBody UserPasswordChangeDto userPasswordChangeDto,
-                                  @RequestHeader String username) {
+                                  @RequestHeader(name = "origin_user") String username) {
         return userService.changePassword(username, userPasswordChangeDto.getPasswordOld(), userPasswordChangeDto.getPasswordNew());
     }
 
@@ -110,10 +110,17 @@ public class UserController {
     }
 
     @GetMapping("/user/password/recovery")
-    public boolean passwordRecovery(@RequestHeader(required = false) String username,
+    public boolean passwordRecovery(@RequestHeader(required = false, name = "origin_user") String username,
                                     @RequestParam String code,
                                     @RequestParam String passwordNew) {
         return userService.recoveryPassword(username, code, passwordNew);
+
+    }
+
+    @GetMapping("/user/change/work")
+    public boolean changeUser(@RequestHeader(required = false, name = "origin_user") String username,
+                                    @RequestParam String nikname) {
+        return userService.changeUser(username, nikname);
 
     }
 

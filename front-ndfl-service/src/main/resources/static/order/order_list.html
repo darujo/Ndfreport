@@ -22,10 +22,13 @@
 <!--            </form>-->
 <!--        </details>-->
         <button class="head_button" ng-click="createOrder()">Создать новый заказ</button>
-        <button class="head_button" ng-click="getOrderDoc777()">Создать отчет по оплаченным заказам</button>
+        <button ng-if="!load" class="head_button" ng-click="getOrderDoc()">Создать отчет по оплаченным заказам</button>
 
     </div>
-
+    <div class="wait_1_2" ng-if="loadDoc">
+        <p class="head_text_elem">Запрос обрабатывается</p>
+        <img src="../gif/wait1_2.gif" alt="Лучше ждите" width="300" height="300"/>
+    </div>
     <h1>Список заказов</h1>
     <table>
         <tr>
@@ -44,8 +47,8 @@
             <td>{{order.yearList}}</td>
             <td>{{order.status}}</td>
             <td>
-                <button ng-if="!order.pay" ng-click="payOrder(order.id)">Оплатить</button>
-                <button ng-if="order.pay" ng-click="getOrderDoc(order.id)">Получить отчет</button>
+                <button ng-if="!load && !order.pay" ng-click="payOrder(order.id)">Оплатить</button>
+                <button ng-if="!load && order.pay" ng-click="getOrderDoc(order.id)">Получить отчет</button>
             </td>
             <td>
                 <button ng-click="deleteOrder(Order.id)">Удалить</button>

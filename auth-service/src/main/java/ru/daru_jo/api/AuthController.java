@@ -34,7 +34,7 @@ public class AuthController {
     }
 
     @GetMapping("/token/new")
-    public JwtResponse newToken(@RequestHeader String username) {
+    public JwtResponse newToken(@RequestHeader(name = "origin_user") String username) {
         String token = authService.newToken(username);
         return new JwtResponse(token);
     }

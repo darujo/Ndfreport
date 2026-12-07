@@ -49,7 +49,7 @@ public class DumpCoupon {
 
         AtomicInteger rowNum = new AtomicInteger(3);
         orderAccountList.forEach(orderAccount -> {
-            Row rowAccount = sheet.createRow(rowNum.getAndIncrement());
+            Row rowAccount = sheet.createRow(rowNum.incrementAndGet());
             Cell cellAccount = rowAccount.createCell(0);
             cellAccount.setCellValue(String.format("Купоны, полученные в Interactive Brokers %s", orderAccount.getAccount()));
             cellAccount.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
@@ -69,7 +69,7 @@ public class DumpCoupon {
 
         for (CouponModel coupon : couponList) {
             if (code == null) {
-                rowNum.set( createTableHead(wb, sheet, rowNum.get(), coupon.getCode(), coupon.getCurrencyName()));
+                rowNum.set( createTableHead(wb, sheet, rowNum.incrementAndGet(), coupon.getCode(), coupon.getCurrencyName()));
 
 
             } else if (!code.equals(coupon.getCode())) {
@@ -78,7 +78,7 @@ public class DumpCoupon {
             }
             code = coupon.getCode();
             int cellStartRow = 0;
-            Row row = sheet.createRow(rowNum.getAndIncrement());
+            Row row = sheet.createRow(rowNum.incrementAndGet());
             IncomeService.addCell(wb, row, cellStartRow, coupon.getTimestamp());
             cellStartRow++;
 
