@@ -12,6 +12,7 @@ import ru.daru_jo.model.Deal;
 import ru.daru_jo.model.ExpenditureModel;
 import ru.daru_jo.model.RevenueModel;
 import ru.daru_jo.service.IncomeService;
+import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.db.ValuteService;
 import ru.daru_jo.service.db.BondService;
 import ru.daru_jo.type.AssetType;
@@ -21,6 +22,7 @@ import ru.daru_jo.type.OperationType;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Service
 public class DumpCoupon {
@@ -43,38 +45,49 @@ public class DumpCoupon {
     public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year) {
         Row row = sheet.createRow(0);
         Cell cell = row.createCell(0);
-        cell.setCellValue(String.format("Раздел 1.2. Доходы по купонам за период 01/01/%s - 31/12/%s", year, year));
+        cell.setCellValue(String.format("Раздел 1.2. Доходы по купонам за период 01.01.%s - 31.12.%s", year, year));
         cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.HEAD), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
-        sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 12));
+        sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 11));
 
-        AtomicInteger rowNum = new AtomicInteger(3);
+        AtomicInteger rowNum = new AtomicInteger(2);
+        AtomicReference<Double> amount = new AtomicReference<>((double) 0);
         orderAccountList.forEach(orderAccount -> {
             Row rowAccount = sheet.createRow(rowNum.incrementAndGet());
             Cell cellAccount = rowAccount.createCell(0);
             cellAccount.setCellValue(String.format("Купоны, полученные в Interactive Brokers %s", orderAccount.getAccount()));
-            cellAccount.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
-            sheet.addMergedRegion(new CellRangeAddress(3, 3, 0, 12));
+            cellAccount.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, null));
+            sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 11));
 
-            dump(wb, sheet,rowNum, bondService.findAll(orderAccount, OperationType.COUPON_PAYMENT.toString(), sort).stream().map(coupon -> {
+            amount.set(amount.get() + dump(wb, sheet, rowNum, bondService.findAll(orderAccount, OperationType.COUPON_PAYMENT.toString(), sort).stream().map(coupon -> {
                 CouponModel couponModel = new CouponModel(coupon);
                 valuteService.updateCurrObject(couponModel);
                 return couponModel;
-            }).toList());
+            }).toList()));
         });
+        rowNum.incrementAndGet();
+        row = sheet.createRow(rowNum.incrementAndGet());
+        IncomeService.addCell(row, 0, "Итого:", IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, null));
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 4));
+        IncomeService.addCell(wb, row, 5, amount.get(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
+        IncomeService.addCell(row, 6, "", IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 6, 11));
+
+
+        sheet.autoSizeColumn(5,true);
     }
 
-    public void dump(Workbook wb, Sheet sheet,AtomicInteger rowNum, List<CouponModel> couponList) {
+    public double dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, List<CouponModel> couponList) {
         String code = null;
-
+        double amount = 0;
 
         for (CouponModel coupon : couponList) {
             if (code == null) {
-                rowNum.set( createTableHead(wb, sheet, rowNum.incrementAndGet(), coupon.getCode(), coupon.getCurrencyName()));
+                rowNum.set(createTableHead(wb, sheet, rowNum.incrementAndGet(), coupon.getCode(), coupon.getCurrencyName()));
 
 
             } else if (!code.equals(coupon.getCode())) {
-
-                rowNum.set( createTableHead(wb, sheet, rowNum.incrementAndGet(), coupon.getCode(), coupon.getCurrencyName()));
+                rowNum.incrementAndGet();
+                rowNum.set(createTableHead(wb, sheet, rowNum.incrementAndGet(), coupon.getCode(), coupon.getCurrencyName()));
             }
             code = coupon.getCode();
             int cellStartRow = 0;
@@ -82,7 +95,7 @@ public class DumpCoupon {
             IncomeService.addCell(wb, row, cellStartRow, coupon.getTimestamp());
             cellStartRow++;
 
-            IncomeService.addCell(wb, row, cellStartRow, coupon.getAmount(), IncomeService.getFontStyle(wb, (short) 9));
+            IncomeService.addCell(wb, row, cellStartRow, coupon.getAmountInCur(), IncomeService.getFontStyle(wb, (short) 9));
             cellStartRow++;
 
             IncomeService.addCell(row, cellStartRow, coupon.getCurrencyCode() + "/" + coupon.getCurrencyName(), IncomeService.getFontStyle(wb, (short) 9));
@@ -95,11 +108,16 @@ public class DumpCoupon {
             cellStartRow++;
 
             IncomeService.addCell(wb, row, cellStartRow, coupon.getAmount(), IncomeService.getFontStyle(wb, (short) 9));
+            FinanceResultService.addCode(AssetType.Bonds.getRevenueCode().toString(),coupon.getAmount());
+            if (coupon.getAmount() != null) {
+                amount = amount + coupon.getAmount();
+            }
             cellStartRow++;
             IncomeService.addCell(row, cellStartRow, ValuteService.getCountry(coupon.getCurrencyCode()), IncomeService.getFontStyle(wb, (short) 9));
 
 
         }
+        return amount;
     }
 
     private static @NonNull Integer createTableHead(Workbook wb, Sheet sheet, Integer rowNum, String code, String currency) {
@@ -124,7 +142,6 @@ public class DumpCoupon {
 
         IncomeService.createHead(sheet, rowNum, 0, new String[]{"Дата", "В валюте", "Валюта", "Курс", "Код", "В рублях", "Страна"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
         IncomeService.createHead(sheet, rowNum, 7, new String[]{"Ставка", "В валюте", "Дата", "Курс", "В рублях"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
-        rowNum++;
 
         return rowNum;
     }

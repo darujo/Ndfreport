@@ -78,4 +78,16 @@ public class FinanceResultService {
         });
         return amount.get();
     }
+    public static boolean getAvailCode(List<String> codeList) {
+
+        for (String code : codeList) {
+            if (codePlus.get().get(code) != null){
+                return true;
+            }
+            if (codeMinus.get().get(code) != null){
+                return true;
+            }
+        }
+        return false;
+    }
 }

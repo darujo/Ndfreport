@@ -10,7 +10,7 @@ updateApp.directive('fileModel', ['$parse', function ($parse) {
             console.log(element[0])
             element.bind('change', function () {
                 scope.$apply(function () {
-                    modelSetter(scope, element[0].files[0]);
+                    modelSetter(scope, element[0].files);
                 });
             });
         }
@@ -21,7 +21,8 @@ updateApp.controller('orderAddController', function ($scope, $http, $location) {
         const constPatchOrder = window.location.origin + '/order-service/order';
         $scope.FormFile = {
             // desc: "",
-            files: []
+            files: [],
+            delimDouble: "."
             // ,
             // dateUpdate: new Date(),
             // type: "null"
@@ -43,6 +44,7 @@ updateApp.controller('orderAddController', function ($scope, $http, $location) {
             for (let i = 0; i < $scope.FormFile.files.length; i++) {
                 formData.append("file", $scope.FormFile.files[i]);
             }
+            // formData.append("delimDouble",$scope.FormFile.delimDouble)
             console.log("SendMessage");
             if (!$scope.sendMessageForAll) {
                 $scope.sendMessageForAll = true;
@@ -51,10 +53,11 @@ updateApp.controller('orderAddController', function ($scope, $http, $location) {
                     {
                         // url: constPatchUpdate,
                         // method: "post",
-                        // params: {
-                            // dateUpdate: $scope.FormFile.dateUpdate,
+                        params: {
+                            delimDouble: $scope.FormFile.delimDouble
+                            // ,
                             // type: $scope.FormFile.type
-                        // },
+                        },
                         // data: formData,
                         // reportProgress: true, // Без observe: 'events' не работает
                         // observe: 'events', // без reportProgress: true только HttpEventType.Sent и HttpEventType.Response
@@ -83,6 +86,7 @@ updateApp.controller('orderAddController', function ($scope, $http, $location) {
                         console.log(response);
                         $scope.sendMessageForAll = false;
                         alert("Файлы загружены оплатите заказа и после получите отчет");
+                        $scope.backOrder()
                     }, function errorCallback(response) {
                         $scope.sendMessageForAll = false;
                         console.log(response);
@@ -122,8 +126,8 @@ updateApp.controller('orderAddController', function ($scope, $http, $location) {
         };
         getService();
         console.log("$scope.FormFile.type", $scope.FormFile.type, $scope.FormFile.type === "null");
-        $scope.backUser = function () {
-            $location.path('/');
+        $scope.backOrder = function () {
+            $location.path('/order');
 
         }
         console.log("Start");

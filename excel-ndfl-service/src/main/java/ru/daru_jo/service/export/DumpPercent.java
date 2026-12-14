@@ -13,7 +13,6 @@ import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.db.PercentService;
 import ru.daru_jo.service.db.ValuteService;
-import ru.daru_jo.type.AssetType;
 import ru.daru_jo.type.ColorImp;
 
 import java.util.*;
@@ -38,34 +37,57 @@ public class DumpPercent {
 
     public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year) {
         Row row = sheet.createRow(0);
-        Cell cell = row.createCell(0);
-        cell.setCellValue(String.format("Раздел 3. Доходы по процентам за период  01/01/%s - 31/12/%s", year, year));
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.HEAD), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
-        sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 12));
+        IncomeService.addCell(
+                row,
+                0,
+                String.format("Раздел 3. Доходы по процентам за период  01.01.%s - 31.12.%s", year, year),
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.HEAD), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null)
+                );
+        sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 11));
 
         AtomicInteger rowNum = new AtomicInteger(3);
         orderAccountList.forEach(orderAccount ->
                 dump(wb, sheet, rowNum, orderAccount)
         );
+        sheet.autoSizeColumn(5);
     }
 
     private void dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, OrderAccount orderAccount) {
         Row row = sheet.createRow(rowNum.getAndIncrement());
-        Cell cell = row.createCell(0);
-        cell.setCellValue(String.format("Проценты, полученные в Interactive Brokers %s", orderAccount.getAccount()));
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
-        sheet.addMergedRegion(new CellRangeAddress(3, 3, 0, 12));
+        IncomeService.addCell(
+                row,
+                0,
+                String.format("Проценты, полученные в Interactive Brokers %s", orderAccount.getAccount()),
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null)
+        );
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 11));
         rowNum.incrementAndGet();
-        dump(wb, sheet, rowNum, percentService.findAll(orderAccount, null, sort).stream().map(percent -> {
+        double amount = dump(wb, sheet, rowNum, percentService.findAll(orderAccount, null, sort).stream().map(percent -> {
             PercentModel percentModel = new PercentModel(percent);
             valuteService.updateCurrObject(percentModel);
             return percentModel;
         }).toList());
+        row = sheet.createRow(rowNum.incrementAndGet());
+        IncomeService.addCell(
+                row,
+                0,
+                "Итого:",
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, null)
+        );
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 4));
+        IncomeService.addCell(
+                wb,
+                row,
+                5,
+                amount,
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null)
+        );
+
     }
 
-    public void dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, List<PercentModel> percentModelList) {
+    public Double dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, List<PercentModel> percentModelList) {
         String code = null;
-
+        double amount = 0d;
         for (PercentModel percentModel : percentModelList) {
             if (code == null) {
                 rowNum.set(createTableHead(wb, sheet, rowNum.get(), percentModel.getCode(), percentModel.getCurrencyName()));
@@ -81,7 +103,7 @@ public class DumpPercent {
             IncomeService.addCell(wb, row, cellStartRow, percentModel.getTimestamp());
             cellStartRow++;
 
-            IncomeService.addCell(wb, row, cellStartRow, percentModel.getAmount(), IncomeService.getFontStyle(wb, (short) 9));
+            IncomeService.addCell(wb, row, cellStartRow, percentModel.getAmountInCur(), IncomeService.getFontStyle(wb, (short) 9));
             cellStartRow++;
 
             IncomeService.addCell(row, cellStartRow, percentModel.getCurrencyCode() + "/" + percentModel.getCurrencyName(), IncomeService.getFontStyle(wb, (short) 9));
@@ -90,34 +112,44 @@ public class DumpPercent {
             IncomeService.addCell(wb, row, cellStartRow, percentModel.getCourse(), IncomeService.getFontStyle(wb, (short) 9));
             cellStartRow++;
 
-            IncomeService.addCell(row, cellStartRow, AssetType.Bonds.getRevenueCode(), IncomeService.getFontStyle(wb, (short) 9));
+            IncomeService.addCell(row, cellStartRow, "6013", IncomeService.getFontStyle(wb, (short) 9));
             cellStartRow++;
-
+            amount = amount + percentModel.getAmount();
             IncomeService.addCell(wb, row, cellStartRow, percentModel.getAmount(), IncomeService.getFontStyle(wb, (short) 9));
             cellStartRow++;
             IncomeService.addCell(row, cellStartRow, ValuteService.getCountry(percentModel.getCurrencyCode()), IncomeService.getFontStyle(wb, (short) 9));
             FinanceResultService.addCode(percentModel.getTypeOfCode(), percentModel.getAmountInCur());
 
         }
+        return amount;
     }
 
     private static @NonNull Integer createTableHead(Workbook wb, Sheet sheet, Integer rowNum, String code, String currency) {
         Row row = sheet.createRow(rowNum);
-        Cell cell = row.createCell(0);
-        cell.setCellValue(String.format("%s (код страны %s)", code, currency));
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_HEAD), IncomeService.getFont(wb, true, (short) 9)));
+        IncomeService.addCell(
+                row,
+                0,
+                String.format("%s (код страны %s)", code, currency),
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_HEAD), IncomeService.getFont(wb, true, (short) 9))
+        );
         sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, 0, 11));
         rowNum++;
 
         row = sheet.createRow(rowNum);
-        cell = row.createCell(0);
-        cell.setCellValue("Выручка");
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE), IncomeService.getFont(wb, (short) 9)));
+        IncomeService.addCell(
+                row,
+                0,
+                "Выручка",
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE), IncomeService.getFont(wb, (short) 9))
+        );
         sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, 0, 6));
 
-        cell = row.createCell(7);
-        cell.setCellValue("Налог удержан");
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE), IncomeService.getFont(wb, (short) 9)));
+        IncomeService.addCell(
+                row,
+                7,
+                "Налог удержан",
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE), IncomeService.getFont(wb, (short) 9))
+        );
         sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, 7, 11));
         rowNum++;
 

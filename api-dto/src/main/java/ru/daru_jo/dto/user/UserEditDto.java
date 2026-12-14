@@ -35,7 +35,8 @@ public class UserEditDto implements Serializable {
 
     @Getter
     private String email;
-
+    @Getter
+    private String phone;
     public UserEditDto(Long id,
                        String nikName,
                        String firstName,
@@ -44,7 +45,8 @@ public class UserEditDto implements Serializable {
                        String userPassword,
                        Boolean passwordChange,
                        Boolean block,
-                       String email) {
+                       String email,
+                       String phone) {
         this.id = id;
         this.nikName = nikName;
         this.firstName = firstName;
@@ -54,6 +56,7 @@ public class UserEditDto implements Serializable {
         this.passwordChange = passwordChange;
         this.block = block;
         this.email = email;
+        this.phone = phone;
     }
 
     public Boolean isBlock() {

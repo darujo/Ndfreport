@@ -25,7 +25,8 @@ public class UserConvertor {
                 user.getPassword(),
                 user.getPasswordChange(),
                 user.isBlock(),
-                user.getEmail());
+                user.getEmail(),
+                user.getPhone());
     }
 
     public static User getUser(UserEditDto user) {
@@ -43,6 +44,7 @@ public class UserConvertor {
                 null,
                 null,
                 null,
-                null);
+                null,
+                user.getPhone());
     }
 }

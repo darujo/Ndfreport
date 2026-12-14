@@ -34,5 +34,5 @@ spring:
 
 
 file:
-  save-into: "c:\\11\\ndfl"
+  save-into: "C:/java/NDFLBroker/csv/"
   save-report: "C:/java/NDFLBroker/report/ss"

@@ -22,10 +22,10 @@ public enum OperationType {
     ;
 
 
-    private final String Text;
+    private final String text;
 
     OperationType(String text) {
-        Text = text;
+        this.text = text;
     }
 
 }

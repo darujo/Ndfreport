@@ -5,6 +5,7 @@
             <div class="horiz">
                 <label for="NikName" class="form_label">Логин:</label>
                 <input class="vvod80mar10" type="text" id="NikName" step="any"
+                       required
                        ng-model="User.nikName"/>
                 <br>
             </div>
@@ -42,6 +43,7 @@
             <div class="horiz">
                 <label for="FirstName" class="form_label">Имя:</label>
                 <input class="vvod80mar10" type="text" id="FirstName" step="any"
+                       required
                        ng-model="User.firstName"/>
                 <br>
             </div>
@@ -54,7 +56,14 @@
             <div class="horiz">
                 <label for="Email" class="form_label">Почта:</label>
                 <input class="vvod80mar10" type="email" id="Email" step="any"
+                       required
                        ng-model="User.email"/>
+                <br>
+            </div>
+            <div class="horiz">
+                <label for="Phone" class="form_label">Телефон:</label>
+                <input class="vvod80mar10" type="tel" id="Phone" step="any"
+                       ng-model="User.phone"/>
                 <br>
             </div>
 

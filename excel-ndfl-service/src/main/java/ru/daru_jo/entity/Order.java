@@ -32,12 +32,18 @@ public class Order {
 
     @OneToMany(mappedBy = "order", fetch = FetchType.LAZY)
     private List<OrderAccount> orderAccountList;
+    @Column(name = "delim_double")
+    private String delimDouble;
 
+    @Column (name = "status")
+    private String status;
 
-    public Order(String userNik) {
+    public Order(String userNik,String delimDouble,String status) {
         this.userNik = userNik;
         this.timestamp = new Timestamp(System.currentTimeMillis());
         this.orderAccountList = new ArrayList<>();
+        this.delimDouble = delimDouble;
+        this.status = status;
     }
 
 }

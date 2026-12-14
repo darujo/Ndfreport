@@ -25,45 +25,13 @@ public class ParserCSVService {
     private PercentService percentService;
     private ExpensesService expensesService;
     private OrderAccountService orderAccountService;
-
-    @Autowired
-    public void setRevenueService(RevenueService revenueService) {
-        this.revenueService = revenueService;
-    }
-
-    @Autowired
-    public void setExpenditureService(ExpenditureService expenditureService) {
-        this.expenditureService = expenditureService;
-    }
-
-    @Autowired
-    public void setBondService(BondService bondService) {
-        this.bondService = bondService;
-    }
-
-    @Autowired
-    public void setDividendService(DividendService dividendService) {
-        this.dividendService = dividendService;
-    }
-
-    @Autowired
-    public void setDividendTaxService(DividendTaxService dividendTaxService) {
-        this.dividendTaxService = dividendTaxService;
-    }
-
-    @Autowired
-    public void setPercentService(PercentService percentService) {
-        this.percentService = percentService;
-    }
-
-    @Autowired
-    public void setExpensesService(ExpensesService expensesService) {
-        this.expensesService = expensesService;
-    }
-
+    private final ThreadLocal <String> delimDouble = new ThreadLocal<>();
+    ThreadLocal<Boolean> loadDividend = new ThreadLocal<>();
     @Transactional
-    public int readDataLineByLine(OrderAccount orderAccount, Reader reader) {
-       int count = 0;
+    public int readDataLineByLine(OrderAccount orderAccount, Reader reader, String delimDouble) {
+        loadDividend.set(false);
+        this.delimDouble.set(delimDouble);
+        int count = 0;
         try {
             CSVReader csvReader = new CSVReader(reader);
             String[] nextRecord;
@@ -85,9 +53,10 @@ public class ParserCSVService {
         return count;
     }
 
-    boolean loadDividend = false;
+
 
     private int parserLine(OrderAccount orderAccount, String[] nextRecord) {
+
         if (nextRecord.length > 3) {
             if (nextRecord[0].equals("Сделки") || nextRecord[0].equals("Trades")) {
                 if (nextRecord[2].equals("Order")) {
@@ -138,8 +107,8 @@ public class ParserCSVService {
                         && nextRecord[4].equals("Description")
                         && nextRecord[5].equals("Amount")
                 ) {
-                    loadDividend = nextRecord.length < 7 || !nextRecord[6].equals("Code");
-                } else if (loadDividend && !nextRecord[4].isBlank()) {
+                    loadDividend.set( nextRecord.length < 7 || !nextRecord[6].equals("Code"));
+                } else if (loadDividend.get() && !nextRecord[4].isBlank()) {
                     saveDividend(orderAccount, nextRecord);
                 }
 
@@ -174,11 +143,12 @@ public class ParserCSVService {
             Expenses expenses = new Expenses(
                     record[6],
                     getDateForDateTime(record[4]),
-                    Double.parseDouble(record[9]),
+                    parsDouble(record[9]),
                     record[3],
                     orderAccount,
                     OperationType.EXPENSES_TRANSACTION_FEES.toString());
             expensesService.save(expenses);
+            printRecord(record);
         }
     }
 
@@ -194,11 +164,12 @@ public class ParserCSVService {
             Expenses expenses = new Expenses(
                     record[4],
                     getDateForDate(record[3]),
-                    Double.parseDouble(record[5]),
+                    parsDouble(record[5]),
                     record[2],
                     orderAccount,
                     OperationType.EXPENSES_INTEREST_PAID.toString());
             expensesService.save(expenses);
+            printRecord(record);
         }
     }
 
@@ -213,7 +184,7 @@ public class ParserCSVService {
         if (!record[6].equals("Amount")
                 && !record[2].startsWith("Total")
                 && !record[1].startsWith("Notes")) {
-            double amount = Double.parseDouble(record[6]);
+            double amount = parsDouble(record[6]);
             if (amount > 0) {
                 Percent percent = new Percent(
                         null,
@@ -224,6 +195,7 @@ public class ParserCSVService {
                         orderAccount,
                         OperationType.INTEREST_FEES.toString());
                 percentService.save(percent);
+                printRecord(record);
             } else if (amount < 0) {
                 Expenses expenses = new Expenses(
                         record[5],
@@ -233,6 +205,7 @@ public class ParserCSVService {
                         orderAccount,
                         OperationType.EXPENSES_FEES.toString());
                 expensesService.save(expenses);
+                printRecord(record);
             }
         }
     }
@@ -250,11 +223,12 @@ public class ParserCSVService {
                     null,
                     record[4],
                     getDateForDate(record[3]),
-                    Double.parseDouble(record[5]),
+                    parsDouble(record[5]),
                     record[2],
                     orderAccount,
                     OperationType.INTEREST.toString());
             percentService.save(percent);
+            printRecord(record);
         }
     }
 
@@ -284,13 +258,14 @@ public class ParserCSVService {
                 null,
                 bondCode,
                 getDateForDate(record[5]),
-                Double.parseDouble(record[7]),
+                parsDouble(record[7]),
                 record[3],
                 orderAccount,
                 OperationType.BOND_CLOSED_LOT.toString(),
-                Double.parseDouble(record[7])
+                parsDouble(record[7])
         );
         bondService.save(bond);
+        printRecord(record);
     }
 
     private String saveBondFullCall(OrderAccount orderAccount, String[] record) {
@@ -302,9 +277,10 @@ public class ParserCSVService {
                 record[3],
                 orderAccount,
                 OperationType.BOND_FULL_CALL.toString(),
-                Double.parseDouble(record[7])
+                parsDouble(record[7])
         );
         bondService.save(bond);
+        printRecord(record);
         return code;
     }
 
@@ -319,11 +295,12 @@ public class ParserCSVService {
                 null,
                 getCodeDividend(record[4]),
                 getDateForDate(record[3]),
-                Double.parseDouble(record[5]),
+                parsDouble(record[5]),
                 record[2],
                 getCountryDividend(record[4]),
                 orderAccount);
         dividendService.save(dividend);
+        printRecord(record);
     }
 
     /**
@@ -337,10 +314,11 @@ public class ParserCSVService {
                 null,
                 getCodeDividend(record[4]),
                 getDateForDate(record[3]),
-                Double.parseDouble(record[5]),
+                parsDouble(record[5]),
                 record[2],
                 orderAccount);
         dividendTaxService.save(dividendTax);
+        printRecord(record);
     }
 
     private String getCodeDividend(String s) {
@@ -372,12 +350,13 @@ public class ParserCSVService {
                 (null,
                         code,
                         getDateForDate(record[3]),
-                        Double.parseDouble(record[5]),
+                        parsDouble(record[5]),
                         record[2],
                         orderAccount,
                         OperationType.COUPON_PAYMENT.toString());
 
         bondService.save(coupon);
+        printRecord(record);
     }
 
     private void saveNKDCoupon(OrderAccount orderAccount, String[] record) {
@@ -391,9 +370,10 @@ public class ParserCSVService {
                 (null,
                         code,
                         getDateForDate(record[3]),
-                        Double.parseDouble(record[5]), record[2], orderAccount, OperationType.COUPON_NKD.toString());
+                        parsDouble(record[5]), record[2], orderAccount, OperationType.COUPON_NKD.toString());
 
         bondService.save(bond);
+        printRecord(record);
     }
 
     private void saveNKDMinusCoupon(OrderAccount orderAccount, String[] record) {
@@ -406,12 +386,13 @@ public class ParserCSVService {
                 (null,
                         code,
                         getDateForDate(record[3]),
-                        Double.parseDouble(record[5]),
+                        parsDouble(record[5]),
                         record[2],
                         orderAccount,
                         OperationType.COUPON_NKD_MINUS.toString());
 
         bondService.save(coupon);
+        printRecord(record);
     }
 
     private String getCodeCoupon(String s) {
@@ -441,16 +422,14 @@ public class ParserCSVService {
                     record[4],
                     record[5],
                     getDateForDateTime(record[6]),
-                    -1 * Double.parseDouble(record[8].replace(",", "")),
-                    Double.parseDouble(record[9]),
-                    Double.parseDouble(record[12]),
+                    -1 * parsDouble(record[8].replace(",", "")),
+                    parsDouble(record[9]),
+                    parsDouble(record[12]),
                     orderAccount);
             revenueService.save(revenue);
+            printRecord(record);
         } catch (NumberFormatException e) {
-            for (String cell : record) {
-
-                System.out.print(cell + "\t");
-            }
+            printRecordError(record);
             System.out.println();
             log.error(e.getMessage(), e);
 
@@ -475,20 +454,27 @@ public class ParserCSVService {
                     record[4],
                     record[5],
                     getDateForDate(record[6]),
-                    Double.parseDouble(record[8].replace(",", "")),
-                    Double.parseDouble(record[9]),
-                    record[12].isBlank() ? null : Double.parseDouble(record[12]),
+                    parsDouble(record[8]),
+                    parsDouble(record[9]),
+                    record[12].isBlank() ? null : parsDouble(record[12]),
                     orderAccount);
             expenditureService.save(expenditure);
+            printRecord(record);
         } catch (Exception e) {
-            for (String cell : record) {
-
-                System.out.print(cell + "\t");
-            }
+            printRecordError(record);
             System.out.println();
             log.error(e.getMessage(), e);
 
         }
+    }
+
+    private static void printRecordError(String[] record) {
+        log.warn(Arrays.toString(record));
+
+    }
+    private static void printRecord(String[] record) {
+        log.info(Arrays.toString(record));
+
     }
 
     private Timestamp getDateForDateTime(String s) {
@@ -499,8 +485,50 @@ public class ParserCSVService {
         return Timestamp.valueOf(s + " 00:00:00");
     }
 
+    private Double parsDouble(String text){
+        if (delimDouble.get().equals(".")) {
+            return Double.parseDouble(text.replace(",", ""));
+        } else {
+            return Double.parseDouble(text.replace(".", "").replace(delimDouble.get(),"."));
+        }
+    }
     @Autowired
     public void setOrderAccountService(OrderAccountService orderAccountService) {
         this.orderAccountService = orderAccountService;
     }
+    @Autowired
+    public void setRevenueService(RevenueService revenueService) {
+        this.revenueService = revenueService;
+    }
+
+    @Autowired
+    public void setExpenditureService(ExpenditureService expenditureService) {
+        this.expenditureService = expenditureService;
+    }
+
+    @Autowired
+    public void setBondService(BondService bondService) {
+        this.bondService = bondService;
+    }
+
+    @Autowired
+    public void setDividendService(DividendService dividendService) {
+        this.dividendService = dividendService;
+    }
+
+    @Autowired
+    public void setDividendTaxService(DividendTaxService dividendTaxService) {
+        this.dividendTaxService = dividendTaxService;
+    }
+
+    @Autowired
+    public void setPercentService(PercentService percentService) {
+        this.percentService = percentService;
+    }
+
+    @Autowired
+    public void setExpensesService(ExpensesService expensesService) {
+        this.expensesService = expensesService;
+    }
+
 }

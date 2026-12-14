@@ -33,51 +33,80 @@ public class DumpExpenses {
     }
 
     private final Sort sort = Sort.by("orderAccount", "type", "date", "code");
-
+    private static final String[] HEAD = new String[]{"Наименование", "Дата", "В валюте", "Валюта", "Курс", "В рублях"};
     public double dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year) {
         Row row = sheet.createRow(0);
-        Cell cell = row.createCell(0);
-        cell.setCellValue(String.format(": Раздел 4. Общие расходы за период 01/01/%s - 31/12/%s", year, year));
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.HEAD), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
-        sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 12));
+        IncomeService.addCell(
+                row,
+                0,
+                String.format("Раздел 4. Общие расходы за период 01.01.%s - 31.12.%s", year, year),
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.HEAD), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null)
+        );
+        sheet.addMergedRegion(new CellRangeAddress(0, 2, 0, HEAD.length - 1));
 
         AtomicInteger rowNum = new AtomicInteger(3);
         AtomicReference<Double> amount = new AtomicReference<>((double) 0);
         orderAccountList.forEach(orderAccount ->
                 amount.set(amount.get() + dump(wb, sheet, rowNum, orderAccount))
         );
+
+        rowNum.incrementAndGet();
+        row = sheet.createRow(rowNum.incrementAndGet());
+        IncomeService.addCell(
+                row,
+                0,
+                "Итого:",
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb,  true, (short) 9), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, null)
+        );
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 4));
+        IncomeService.addCell(
+                wb,
+                row,
+                5,
+                amount.get(),
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb,  true, (short) 9), HorizontalAlignment.RIGHT, VerticalAlignment.CENTER, null)
+        );
+
+        sheet.autoSizeColumn(0, true);
+        sheet.autoSizeColumn(5, true);
         return amount.get();
     }
 
     private double dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, OrderAccount orderAccount) {
-        Row row = sheet.createRow(rowNum.getAndIncrement());
-        Cell cell = row.createCell(0);
-        cell.setCellValue(String.format("Проценты, полученные в Interactive Brokers %s", orderAccount.getAccount()));
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
-        sheet.addMergedRegion(new CellRangeAddress(3, 3, 0, 12));
-        rowNum.incrementAndGet();
+        Row row = sheet.createRow(rowNum.get());
+        IncomeService.addCell(
+                row,
+                0,
+                String.format("Общие расходы, понесенные в Interactive Brokers %s", orderAccount.getAccount()),
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null)
+        );
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, HEAD.length - 1));
         AtomicReference<Double> amount = new AtomicReference<>((double) 0);
-        dump(wb, sheet, rowNum, expensesService.findAll(orderAccount, null, sort).stream().map(expenses -> {
-            ExpensesModel expensesModel = new ExpensesModel(expenses);
-            valuteService.updateCurrObject(expensesModel);
-            amount.set(amount.get() + expensesModel.getAmount());
-            return expensesModel;
-        }).toList());
+        dump(
+                wb,
+                sheet,
+                rowNum,
+                expensesService.findAll(orderAccount, null, sort).stream().map(expenses -> {
+                    ExpensesModel expensesModel = new ExpensesModel(expenses);
+                    valuteService.updateCurrObject(expensesModel);
+                    amount.set(amount.get() + expensesModel.getAmount());
+                    return expensesModel;
+                }).toList()
+        );
         return amount.get();
     }
 
     public void dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, List<ExpensesModel> expensesModelList) {
-        String code = null;
+//        String code = null;
 
         for (ExpensesModel expensesModel : expensesModelList) {
-            if (code == null) {
-                rowNum.set(createTableHead(wb, sheet, rowNum.get(), expensesModel.getDescription()));
-            } else if (!code.equals(expensesModel.getDescription())) {
+//            if (code == null || !code.equals(expensesModel.getDescription()))
+            {
                 rowNum.set(createTableHead(wb, sheet, rowNum.incrementAndGet(), expensesModel.getDescription()));
             }
-            code = expensesModel.getDescription();
+//            code = expensesModel.getDescription();
             int cellStartRow = 0;
-            Row row = sheet.createRow(rowNum.getAndIncrement());
+            Row row = sheet.createRow(rowNum.incrementAndGet());
             IncomeService.addCell(row, cellStartRow, expensesModel.getDescription(), IncomeService.getFontStyle(wb, (short) 9));
             cellStartRow++;
 
@@ -103,15 +132,19 @@ public class DumpExpenses {
     }
 
     private static @NonNull Integer createTableHead(Workbook wb, Sheet sheet, Integer rowNum, String code) {
-        Row row = sheet.createRow(rowNum);
-        Cell cell = row.createCell(0);
-        cell.setCellValue(String.format("%s", code));
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_HEAD), IncomeService.getFont(wb, true, (short) 9)));
-        sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, 0, 11));
+//        rowNum++;
+//        Row row = sheet.createRow(rowNum);
+//        IncomeService.addCell(
+//                row,
+//                0,
+//                code,
+//                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_HEAD), IncomeService.getFont(wb, true, (short) 9))
+//        );
+        sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, 0, HEAD.length - 1));
         rowNum++;
 
-        IncomeService.createHead(sheet, rowNum, 0, new String[]{"Наименование", "Дата", "В валюте", "Валюта", "Курс", "В рублях", "Код"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
-        rowNum++;
+        IncomeService.createHead(sheet, rowNum, 0, HEAD, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, true, (short) 9)));
+
 
         return rowNum;
     }

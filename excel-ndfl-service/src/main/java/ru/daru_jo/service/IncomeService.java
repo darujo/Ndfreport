@@ -26,15 +26,34 @@ public class IncomeService {
 
     public void dump(String fileName, List<OrderAccount> orderAccountList, String year) {
         Workbook wb = ExcelHelper.createWorkbook();
+
         //readWorkbookResource("otchet.xlsx");
-        Sheet sheet = ExcelHelper.createNewList(wb, "Сделки");
-        dumpCoupon.dump(wb, ExcelHelper.createNewList(wb, "Купоны"), orderAccountList, year);
-        dumpDividend.dump(wb, ExcelHelper.createNewList(wb, "Дивиденды"), orderAccountList, year);
-        dumpPercent.dump(wb, ExcelHelper.createNewList(wb, "Проценты"), orderAccountList, year);
-        double amount = dumpExpenses.dump(wb, ExcelHelper.createNewList(wb, "Общие расходы"), orderAccountList, year);
-        dumpDeal.dump(wb, sheet, orderAccountList, year, amount);
-        dumpFinance.dump(wb, ExcelHelper.createNewList(wb, "Финансовый результат"), year);
-        dumpTax.dump(wb, ExcelHelper.createNewList(wb, "Налоговый лист"), year);
+        Sheet sheetTax = ExcelHelper.createNewList(wb, "Налоговый лист");
+
+        sheetTax.getPrintSetup().setLandscape(true);
+        Sheet sheetFinance = ExcelHelper.createNewList(wb, "Финансовый результат");
+        Sheet sheetDeal = ExcelHelper.createNewList(wb, "Сделки");
+// Установка альбомной ориентации
+        sheetDeal.getPrintSetup().setLandscape(true);
+
+        // При необходимости — размер бумаги (по умолчанию A4, вертикальный)
+//        sheet.getPrintSetup().setPaperSize(XSSFPrintSetup.A4_PAPERSIZE);
+        Sheet sheet = ExcelHelper.createNewList(wb, "Купоны");
+        sheetDeal.getPrintSetup().setLandscape(true);
+        dumpCoupon.dump(wb, sheet, orderAccountList, year);
+        sheet = ExcelHelper.createNewList(wb, "Дивиденды");
+        sheetDeal.getPrintSetup().setLandscape(true);
+        dumpDividend.dump(wb, sheet, orderAccountList, year);
+        sheet = ExcelHelper.createNewList(wb, "Проценты");
+        sheetDeal.getPrintSetup().setLandscape(true);
+        dumpPercent.dump(wb, sheet, orderAccountList, year);
+        sheet = ExcelHelper.createNewList(wb, "Общие расходы");
+        sheetDeal.getPrintSetup().setLandscape(true);
+
+        double amount = dumpExpenses.dump(wb, sheet, orderAccountList, year);
+        dumpDeal.dump(wb, sheetDeal, orderAccountList, year, amount);
+        dumpFinance.dump(wb, sheetFinance, year);
+        dumpTax.dump(wb, sheetTax, year);
         FinanceResultService.delCode();
         ExcelHelper.writeWorkbook(wb, fileName);
 
@@ -65,15 +84,22 @@ public class IncomeService {
 
 
     public static void addCell(Workbook wb, Row row, Integer cellStart, Double amount, CellStyle style) {
-        if (amount == null)
-            return;
         Cell cell = row.createCell(cellStart);
+        if (amount == null || amount == 0) {
+            cell.setCellStyle(style);
+            return;
+        }
+
 
         DataFormat dataFormat = wb.createDataFormat();
-        style.setDataFormat(dataFormat.getFormat("0.##"));
+        if (amount % 1 == 0) {
+            style.setDataFormat(dataFormat.getFormat("0"));
+        } else {
+            style.setDataFormat(dataFormat.getFormat("0.##"));
+        }
         cell.setCellStyle(style);
-
         cell.setCellValue(amount);
+
     }
 
     public static void addCellPercent(Workbook wb, Row row, Integer cellStart, Double amount, CellStyle style) {
@@ -88,14 +114,6 @@ public class IncomeService {
         cell.setCellValue(amount);
     }
 
-    public static void addCell(Row row, int cellStart, Double value, CellStyle style) {
-        if (value == null) {
-            return;
-        }
-        Cell cell = row.createCell(cellStart);
-        cell.setCellStyle(style);
-        cell.setCellValue(value);
-    }
 
     public static void addCell(Row row, Integer cellStart, String text, CellStyle style) {
         Cell cell = row.createCell(cellStart);
@@ -183,6 +201,7 @@ public class IncomeService {
     public void setDumpExpenses(DumpExpenses dumpExpenses) {
         this.dumpExpenses = dumpExpenses;
     }
+
     @Autowired
     public void setDumpCoupon(DumpCoupon dumpCoupon) {
         this.dumpCoupon = dumpCoupon;

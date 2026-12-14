@@ -9,6 +9,7 @@ import org.springframework.web.multipart.MultipartFile;
 import ru.daru_jo.entity.Order;
 import ru.daru_jo.service.FileService;
 import ru.daru_jo.service.db.OrderService;
+import ru.daru_jo.type.OrderStatusType;
 
 import java.util.List;
 
@@ -30,8 +31,9 @@ public class FileController {
 
     @PostMapping("")
     public Order saveFile(@RequestPart("file") List<MultipartFile> files,
-                          @RequestHeader(required = false) String username){
-        Order order = orderService.save(new Order(username));
+                          @RequestHeader(required = false) String username,
+                          @RequestParam(defaultValue = ".") String delimDouble){
+        Order order = orderService.save(new Order(username, delimDouble, OrderStatusType.NEW.toString()));
         fileService.saveFiles(order, files);
         return order;
     }

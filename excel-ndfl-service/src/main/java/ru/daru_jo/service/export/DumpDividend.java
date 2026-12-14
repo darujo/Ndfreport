@@ -50,15 +50,21 @@ public class DumpDividend {
         this.valuteService = valuteService;
     }
 
+
     public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year) {
         Row row = sheet.createRow(0);
-        Cell cell = row.createCell(0);
-        cell.setCellValue(String.format("Раздел 2. Доходы по дивидендам за период 01/01/%s - 31/12/%s", year, year));
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.HEAD), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
-        sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 11));
+        IncomeService.addCell(
+                row,
+                0,
+                String.format("Раздел 2. Доходы по дивидендам за период 01.01.%s - 31.12.%s", year, year),
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.HEAD), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null)
+        );
+
+        sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 13));
         Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> accountCurrencyDateCodeDividendMap = addDividend(orderAccountList);
         AtomicInteger rowNum = new AtomicInteger(1);
         accountCurrencyDateCodeDividendMap.keySet().forEach(account -> dumpAccount(wb, sheet, rowNum, account, accountCurrencyDateCodeDividendMap.get(account)));
+        sheet.autoSizeColumn(13, true);
     }
 
     private void dumpAccount(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, Map<String, Map<Timestamp, Map<String, DividendModel>>> currencyDateCodeDividendMap) {
@@ -69,9 +75,13 @@ public class DumpDividend {
     private void dumpCurrency(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, String currency, Map<Timestamp, Map<String, DividendModel>> dateCodeDividendModelMap) {
         rowNum.incrementAndGet();
         Row row = sheet.createRow(rowNum.incrementAndGet());
-        Cell cell = row.createCell(0);
-        cell.setCellValue(String.format("Дивиденды, полученные в Interactive Brokers %s в валюте %s", account, currency));
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
+
+        CellStyle cellStyleResult = IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9));
+        IncomeService.addCell(row,
+                0,
+                String.format("Дивиденды, полученные в Interactive Brokers %s в валюте %s", account, currency),
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
+
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 13));
         AtomicReference<Double> amount = new AtomicReference<>(0d);
         AtomicReference<Double> amountTax = new AtomicReference<>(0d);
@@ -81,24 +91,36 @@ public class DumpDividend {
             amount.set(amount.get() + resultRow.getRevenueAmount());
             amountTax.set(amountTax.get() + resultRow.getExpenditureAmount());
         });
+
+        rowNum.incrementAndGet();
         row = sheet.createRow(rowNum.incrementAndGet());
-        cell = row.createCell(0);
-        cell.setCellValue(" Итого прибыль:");
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9)));
+        IncomeService.addCell(row,
+                0,
+                "Итого прибыль:",
+                cellStyleResult);
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 2));
 
-        cell = row.createCell(3);
-        cell.setCellValue(amount.get());
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9)));
+        IncomeService.addCell(
+                wb,
+                row,
+                3,
+                amount.get(),
+                cellStyleResult);
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 3, 5));
-        cell = row.createCell(6);
-        cell.setCellValue(amountTax.get());
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9)));
-        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 6, 12));
+        IncomeService.addCell(
+                wb,
+                row,
+                6,
+                amountTax.get(),
+                cellStyleResult);
 
-        cell = row.createCell(13);
-        cell.setCellValue(amount.get() * 0.13 - amountTax.get());
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9)));
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 6, 12));
+        IncomeService.addCell(
+                wb,
+                row,
+                13,
+                amount.get() * 0.13 - amountTax.get(),
+                cellStyleResult);
     }
 
     private void dumpDate(Workbook wb, Sheet sheet, AtomicInteger rowNum, String currency, Map<String, DividendModel> codeDividendModelMap, ResultRow resultRow) {
@@ -109,27 +131,37 @@ public class DumpDividend {
 
     private void dumpCode(Workbook wb, Sheet sheet, AtomicInteger rowNum, String code, String currency, DividendModel dividendModel, ResultRow resultRow) {
         Row row = sheet.createRow(rowNum.incrementAndGet());
-        Cell cell = row.createCell(0);
-        cell.setCellValue(code + " (код страны " + currency + ")");
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_HEAD), IncomeService.getFont(wb, true, (short) 9)));
+        IncomeService.addCell(
+                row,
+                0,
+                code + " (код страны " + currency + ")",
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_HEAD), IncomeService.getFont(wb, true, (short) 9))
+        );
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 13));
 
         row = sheet.createRow(rowNum.incrementAndGet());
-        cell = row.createCell(0);
-        cell.setCellValue("Доход");
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE), IncomeService.getFont(wb, (short) 9)));
+        IncomeService.addCell(
+                row,
+                0,
+                "Доход",
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE), IncomeService.getFont(wb, (short) 9))
+        );
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 6));
-        cell = row.createCell(7);
-        cell.setCellValue("Налог удержан");
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE), IncomeService.getFont(wb, (short) 9)));
+        IncomeService.addCell(
+                row,
+                7,
+                "Налог удержан",
+                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE), IncomeService.getFont(wb, (short) 9))
+        );
+
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 7, 13));
 
         IncomeService.createHead(sheet, rowNum.incrementAndGet(), 0, new String[]{"Дата", "В валюте", "Валюта", "Курс", "Код", "В рублях", "Страна"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
         IncomeService.createHead(sheet, rowNum.get(), 7, new String[]{"Ставка", "В валюте", "Дата", "Курс", "В рублях", "Подлежит зачету", "К уплате в РФ"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
         Double amount = dumpDividendRevenue(wb, sheet, rowNum.incrementAndGet(), dividendModel.getDividendRevenueModel());
         Double amountTax = dumpDividendTax(wb, sheet, rowNum.get(), dividendModel);
-        resultRow.setRevenueAmount(amount);
-        resultRow.setExpenditureAmount(amountTax);
+        resultRow.setRevenueAmount(resultRow.getRevenueAmount() + amount);
+        resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + amountTax);
     }
 
 
@@ -192,11 +224,11 @@ public class DumpDividend {
                 dividendModel.getDividendRevenueModel().getAmount() * 0.1;
 
         IncomeService.addCell(wb, row, cellStartRow, taxPay, IncomeService.getFontStyle(wb, (short) 9));
-        FinanceResultService.addCode("credit in",taxPay);
+        FinanceResultService.addCode("credit in", taxPay);
         double tax = dividendModel.getDividendRevenueModel().getAmount() * 0.13 - taxPay;
         cellStartRow++;
         IncomeService.addCell(wb, row, cellStartRow, tax, IncomeService.getFontStyle(wb, (short) 9));
-        FinanceResultService.addCode("payment",tax);
+        FinanceResultService.addCode("payment", tax);
         return taxPay;
     }
 

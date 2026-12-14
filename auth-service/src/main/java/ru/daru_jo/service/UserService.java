@@ -134,7 +134,7 @@ public class UserService {
             return new User(-1L, nikName, hashPassword(
                     "Приносить пользу миру — это единственный способ стать счастливым."),
 
-                    null, null, null, false, false, null, null, null, null, null, null, null);
+                    null, null, null, false, false, null, null, null, null, null, null, null,null);
         }
         return findByNikName(nikName).orElseThrow(() -> new UsernameNotFoundException("Не найден пользователь по логину " + nikName));
     }

@@ -25,6 +25,19 @@ public class MovementModel implements CurrencyModel {
     private final String code;
     private final String typeOf;
 
+    public MovementModel(OperationType operationType, String code, Double amount) {
+        this.operationType = operationType;
+        this.code = code;
+        this.amount = amount;
+        course = null;
+        currencyCode = null;
+        timestamp = null;
+        price = null;
+        quantity = null;
+        amountInCur = null;
+        currencyName = null;
+        this.typeOf = operationType.getText();
+    }
 
     public MovementModel(OperationType operationType,
                          Timestamp timestamp,
@@ -59,4 +72,10 @@ public class MovementModel implements CurrencyModel {
         return quantity;
     }
 
+    public Double getCourse() {
+        if (currencyCode== null){
+            return null;
+        }
+        return course;
+    }
 }

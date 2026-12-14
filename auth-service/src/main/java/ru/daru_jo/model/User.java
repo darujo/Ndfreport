@@ -62,7 +62,8 @@ public class User {
     @Column(name = "use_nik", unique = true)
     private String nikUse;
 
-
+    @Column(name = "phone")
+    private String phone;
 
     public User(Long id,
                 String nikName,
@@ -78,7 +79,8 @@ public class User {
                 Timestamp sendCode,
                 Boolean recovery,
                 Boolean admin,
-                String nikUse
+                String nikUse,
+                String phone
     ) {
         this.id = id;
         this.nikName = nikName;
@@ -95,6 +97,7 @@ public class User {
         this.recovery = recovery;
         this.nikUse = nikUse;
         this.admin = admin;
+        this.phone = phone;
     }
 
     @Override

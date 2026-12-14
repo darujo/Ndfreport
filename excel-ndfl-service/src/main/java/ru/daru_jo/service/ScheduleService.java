@@ -104,6 +104,7 @@ public class ScheduleService implements AutoCloseable {
 
     public RunnableNotException getTaskParsFiles(Order order, List<MultipartFile> files) {
         Runnable runnable = () -> {
+            log.info("Load order {}", order.getId());
             AtomicInteger count = new AtomicInteger();
             files.parallelStream().forEach(multipartFile ->
             {
@@ -112,8 +113,10 @@ public class ScheduleService implements AutoCloseable {
                 orderAccountService.save(orderAccount);
                 order.getOrderAccountList().add(orderAccount);
                 orderService.save(order);
+
                 try {
-                    count.set(count.get() + parserCSVService.readDataLineByLine(orderAccount, new InputStreamReader(multipartFile.getInputStream())));
+                    log.info("Load file {}", multipartFile.getName());
+                    count.set(count.get() + parserCSVService.readDataLineByLine(orderAccount, new InputStreamReader(multipartFile.getInputStream()),order.getDelimDouble()));
                     if (order.getYearList() == null) {
                         order.setYearList(new ArrayList<>());
                     }
@@ -196,33 +199,37 @@ public class ScheduleService implements AutoCloseable {
             if (yearSet.isEmpty()) {
                 throw new ResourceNotFoundRunTime("Нет данных для отчета");
             }
+            if(yearSet.size() ==1){
+                String year = yearSet.stream().findFirst().get();
+                fileName = year + ".xlsx";
+                incomeService.dump(pathSaveReport + fileName, orderAccountList, year);
+            } else {
+                fileName = "ndfl.zip";
+                FileOutputStream fileOut;
+                try {
+                    fileOut = new FileOutputStream(pathSaveReport + fileName);
+                } catch (FileNotFoundException e) {
+                    throw new RuntimeException(e);
+                }
+                try (ZipOutputStream zipOut = new ZipOutputStream(fileOut)) {
+                    yearSet.forEach(year -> {
+                                String fileExcel = year + ".xlsx";
+                                incomeService.dump(pathSaveReport + fileExcel, orderAccountList, year);
+                                ZipEntry ze = new ZipEntry(fileExcel);
+                                try {
+                                    zipOut.putNextEntry(ze);
 
-            fileName = "ndfl.zip";
-            FileOutputStream fileOut;
-            try {
-                fileOut = new FileOutputStream(pathSaveReport + fileName);
-            } catch (FileNotFoundException e) {
-                throw new RuntimeException(e);
-            }
-            try (ZipOutputStream zipOut = new ZipOutputStream(fileOut)) {
-                yearSet.forEach(year -> {
-                            String fileExcel = year + ".xlsx";
-                            incomeService.dump(pathSaveReport + fileExcel, orderAccountList, year);
-                            ZipEntry ze = new ZipEntry(fileExcel);
-                            try {
-                                zipOut.putNextEntry(ze);
-
-                                Files.copy(Path.of(pathSaveReport + fileExcel), zipOut);
-                                zipOut.closeEntry();
-                            } catch (IOException e) {
-                                throw new RuntimeException(e);
+                                    Files.copy(Path.of(pathSaveReport + fileExcel), zipOut);
+                                    zipOut.closeEntry();
+                                } catch (IOException e) {
+                                    throw new RuntimeException(e);
+                                }
                             }
-                        }
-                );
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+                    );
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
             }
-
             MimetypesFileTypeMap fileTypeMap = new MimetypesFileTypeMap();
             String contentType = fileTypeMap.getContentType(fileName);
             log.info(contentType);
