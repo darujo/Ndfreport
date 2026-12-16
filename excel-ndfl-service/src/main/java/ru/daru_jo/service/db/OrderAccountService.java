@@ -39,6 +39,9 @@ public class OrderAccountService {
         return findAll(orderList,year);
     }
     public List<OrderAccount> findAll(List<Order> order, String year) {
+        if (order!= null && order.isEmpty()){
+            return new ArrayList<>();
+        }
         Specification<OrderAccount> specification = Specification.unrestricted();
         specification = Specifications.in(specification, "order", order);
         specification = Specifications.eq(specification, "year", year);

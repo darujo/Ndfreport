@@ -3,12 +3,13 @@ package ru.daru_jo.service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.async.DeferredResult;
 import org.springframework.web.multipart.MultipartFile;
 import ru.daru_jo.entity.Order;
+import ru.daru_jo.service.db.OrderService;
+import ru.daru_jo.type.OrderStatusType;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -23,12 +24,9 @@ public class FileService {
     @Value("${file.save-into}")
     private String pathSave;
     private ScheduleService scheduleService;
+    private OrderService orderService;
 
-    @Autowired
-    public void setScheduleService(ScheduleService scheduleService) {
-        this.scheduleService = scheduleService;
-    }
-
+    // todo сделать сохранение файлов
     public List<File> saveFiles(Order order, List<MultipartFile> multipartFiles) {
         List<File> files = new ArrayList<>();
         File directory = new File(pathSave + "/" + order.getId());
@@ -50,17 +48,34 @@ public class FileService {
                             File file = new File(fileName);
                             files.add(file);
                         } catch (IOException e) {
+                            orderService.setStatus(order,OrderStatusType.ERROR_LOAD);
                             log.error(e.getMessage(), e);
 
                         }
                     }
             );
         }
-        scheduleService.getTaskParsFiles(order, multipartFiles).run();
+        if(order.getStatus().equals(OrderStatusType.NEW.toString())) {
+            orderService.setStatus(order, OrderStatusType.LOAD);
+            scheduleService.addTaskPars(order, files);
+        }
+
+
+
         return files;
     }
 
-    public void getOrderReport(String username, List<Long> orderId, DeferredResult<ResponseEntity<Resource>> deferredResult ){
+    public void getOrderReport(String username, Long orderId, DeferredResult<ResponseEntity<byte[]>> deferredResult ){
         scheduleService.getOrderReport(username, orderId, deferredResult);
     }
+
+    @Autowired
+    public void setOrderService(OrderService orderService) {
+        this.orderService = orderService;
+    }
+    @Autowired
+    public void setScheduleService(ScheduleService scheduleService) {
+        this.scheduleService = scheduleService;
+    }
+
 }

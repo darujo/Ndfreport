@@ -5,9 +5,12 @@ import lombok.Getter;
 @Getter
 public enum OrderStatusType {
     NEW("Новый"),
+    LOAD("Разбор загруженных файлов"),
     ERROR_LOAD("Ошибка разбора файла"),
     CALCULATE("Расчет"),
-    PAY("ОЖидает оплату"),
+    CALCULATE_ERROR("Ошибка расчет"),
+    ACCOUNT("Выставление счета"),
+    PAY("Ожидает оплату"),
     DOCUMENT_PREPARATION("Подготовка документов"),
     READY("Готов");
 

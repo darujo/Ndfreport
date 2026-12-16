@@ -1,7 +1,6 @@
 package ru.daru_jo.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.async.DeferredResult;
@@ -39,9 +38,9 @@ public class FileController {
     }
 
     @GetMapping("/document")
-    public DeferredResult<ResponseEntity<Resource>> asyncDownload(@RequestParam(required = false) List<Long> orderId,
+    public DeferredResult<ResponseEntity<byte[]>> asyncDownload(@RequestParam(required = false) Long orderId,
                                                                   @RequestHeader String username) {
-        DeferredResult<ResponseEntity<Resource>> deferredResult = new DeferredResult<>(600000L); // 60-секундный таймаут
+        DeferredResult<ResponseEntity<byte[]>> deferredResult = new DeferredResult<>(600000L); // 60-секундный таймаут
         fileService.getOrderReport(username, orderId, deferredResult);
         return deferredResult;
     }

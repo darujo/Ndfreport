@@ -38,8 +38,15 @@ public class ExcelHelper {
     public static void writeWorkbook(Workbook wb, String fileName) {
         try {
             FileOutputStream fileOut = new FileOutputStream(fileName);
-            wb.write(fileOut);
-            fileOut.close();
+           writeWorkbook(wb,fileOut);
+        } catch (Exception e) {
+            //Обработка ошибки
+        }
+    }
+    public static void writeWorkbook(Workbook wb, OutputStream outputStream) {
+        try {
+            wb.write(outputStream);
+            outputStream.close();
         } catch (Exception e) {
             //Обработка ошибки
         }

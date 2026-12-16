@@ -6,6 +6,8 @@ import io.netty.handler.timeout.ReadTimeoutHandler;
 import io.netty.handler.timeout.WriteTimeoutHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
+import org.springframework.http.codec.multipart.DefaultPartHttpMessageReader;
+import org.springframework.http.codec.multipart.MultipartHttpMessageReader;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.netty.http.client.HttpClient;
 import ru.daru_jo.properties.PropertyConnectionInterface;
@@ -29,10 +31,19 @@ public class WebClientConfig {
         if (sslContext != null) {
             httpClient = httpClient.secure(sslContextSpec -> sslContextSpec.sslContext(sslContext));
         }
+        DefaultPartHttpMessageReader partReader = new DefaultPartHttpMessageReader();
+        // можно настроить лимиты (размер в памяти, на диск и т. п.)
+        partReader.setMaxInMemorySize(1 * 1024 * 1024);
+        partReader.setMaxDiskUsagePerPart(100L * 1024 * 1024);
+
         return WebClient
                 .builder()
                 .baseUrl(propertyConnection.getUrl())
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
+                // todo вынести на параметр
+                .codecs(configurer -> configurer.customCodecs()
+                        .register(new MultipartHttpMessageReader(partReader)))
+
                 .build();
     }
 

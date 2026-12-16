@@ -3,6 +3,7 @@ package ru.daru_jo.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import ru.daru_jo.type.OrderStatusType;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -46,4 +47,7 @@ public class Order {
         this.status = status;
     }
 
+    public void setStatus(OrderStatusType status) {
+        this.status = status.toString();
+    }
 }

@@ -9,6 +9,7 @@ import ru.daru_jo.helper.ExcelHelper;
 import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.export.*;
 
+import java.io.OutputStream;
 import java.util.*;
 
 @Slf4j
@@ -24,7 +25,7 @@ public class IncomeService {
     private DumpFinance dumpFinance;
     private DumpTax dumpTax;
 
-    public void dump(String fileName, List<OrderAccount> orderAccountList, String year) {
+    public Workbook dump( List<OrderAccount> orderAccountList, String year) {
         Workbook wb = ExcelHelper.createWorkbook();
 
         //readWorkbookResource("otchet.xlsx");
@@ -55,8 +56,11 @@ public class IncomeService {
         dumpFinance.dump(wb, sheetFinance, year);
         dumpTax.dump(wb, sheetTax, year);
         FinanceResultService.delCode();
-        ExcelHelper.writeWorkbook(wb, fileName);
+        return wb;
+    }
 
+    public void dump(OutputStream outputStream, List<OrderAccount> orderAccountList, String year) {
+        ExcelHelper.writeWorkbook(dump(orderAccountList, year), outputStream);
     }
 
 

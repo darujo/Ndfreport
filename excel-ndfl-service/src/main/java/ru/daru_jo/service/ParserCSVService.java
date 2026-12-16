@@ -30,6 +30,7 @@ public class ParserCSVService {
     @Transactional
     public int readDataLineByLine(OrderAccount orderAccount, Reader reader, String delimDouble) {
         loadDividend.set(false);
+        orderAccount.setError(null);
         this.delimDouble.set(delimDouble);
         int count = 0;
         try {
@@ -41,14 +42,20 @@ public class ParserCSVService {
                     count = count + parserLine(orderAccount, nextRecord);
                 } catch (Exception e) {
                     orderAccount.setError(e.getMessage());
+                    orderAccountService.save(orderAccount);
                     log.error(Arrays.toString(nextRecord));
                     log.error(e.getMessage(), e);
                 }
-
             }
+            if(orderAccount.getError() == null) {
+                orderAccountService.save(orderAccount);
+            }
+
+
         } catch (Exception e) {
             orderAccount.setError(e.getMessage());
             log.error(e.getMessage(), e);
+            orderAccountService.save(orderAccount);
         }
         return count;
     }
