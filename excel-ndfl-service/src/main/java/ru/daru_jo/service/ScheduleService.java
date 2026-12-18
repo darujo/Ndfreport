@@ -1,12 +1,11 @@
 package ru.daru_jo.service;
 
+import jakarta.annotation.PostConstruct;
+import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.context.request.async.DeferredResult;
 import ru.daru_jo.dto.PayDTO;
-import ru.daru_jo.dto.file.FileDto;
 import ru.daru_jo.entity.Order;
 import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.exceptions.ResourceNotFoundException;
@@ -25,6 +24,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 @Slf4j
 @Service
@@ -36,49 +36,43 @@ public class ScheduleService implements AutoCloseable {
     private IncomeService incomeService;
     private FileServiceIntegration fileServiceIntegration;
 
-    @Autowired
-    public void setIncomeService(IncomeService incomeService) {
-        this.incomeService = incomeService;
-    }
 
-    @Autowired
-    public void setPayServiceIntegration(PayServiceIntegration payServiceIntegration) {
-        this.payServiceIntegration = payServiceIntegration;
-    }
+    private final ScheduledExecutorService executor = Executors.newScheduledThreadPool(3);
 
-    @Autowired
-    public void setParserCSVService(ParserCSVService parserCSVService) {
-        this.parserCSVService = parserCSVService;
-    }
-
-    @Autowired
-    public void setOrderAccountService(OrderAccountService orderAccountService) {
-        this.orderAccountService = orderAccountService;
-    }
-
-    @Autowired
-    public void setOrderService(OrderService orderService) {
-        this.orderService = orderService;
-    }
-
-    ScheduledExecutorService executor = Executors.newScheduledThreadPool(3);
     // todo сделать продолжение обработки при старте
-    //    @PostConstruct
-//    public void init() {
-//        try {
-//
-//            Order order = new Order("Daru");
-//            orderService.save(order);
-//            List<MultipartFile> files = new ArrayList<>();
-//            files.add(new JavaFileToMultipartFile(new File("c:\\11\\csv\\eng.csv")));
-//            files.add(new JavaFileToMultipartFile(new File("c:\\11\\csv\\eng2.csv")));
-//            addTaskPars(order, files);
-//        } catch (Exception e) {
-//            log.error(e.getMessage(), e);
-//        }
-//    }
+    @PostConstruct
+    public void init() {
+        for (OrderStatusType statusType : OrderStatusType.values()) {
+            Consumer<Order> consumer = statusCalc(statusType);
+            if (consumer != null) {
+                orderService.findAll(statusType).forEach(consumer);
+            }
+        }
+    }
+
+    public void nextStatus(@NonNull Order order) {
+        Consumer<Order> consumer = statusCalc(OrderStatusType.valueOf(order.getStatus()));
+        if (consumer != null) {
+            consumer.accept(order);
+        }
+    }
+
+    private Consumer<Order> statusCalc(@NonNull OrderStatusType status) {
+        if (status.equals(OrderStatusType.LOAD)) {
+            // todo Доделать сохранение файлов
+            return null;
+        } else if (status.equals(OrderStatusType.CALCULATE)) {
+            return this::calcOrder;
+        } else if (status.equals(OrderStatusType.ACCOUNT)) {
+            return this::addPay;
+        } else if (status.equals(OrderStatusType.CALCULATE_YEAR)) {
+            return this::calcOrderYear;
+        }
+        return null;
+    }
+
     public void addTaskPars(Order order, List<File> files) {
-        if(order.getStatus().equals(OrderStatusType.LOAD.toString())) {
+        if (order.getStatus().equals(OrderStatusType.LOAD.toString())) {
             addTask(getTaskParsFiles(order, files));
         }
     }
@@ -98,12 +92,12 @@ public class ScheduleService implements AutoCloseable {
         }
     }
 
-    public void addTask(RunnableNotException runnable) {
+    private void addTask(RunnableNotException runnable) {
         executor.schedule(runnable, 1, TimeUnit.SECONDS);
     }
 
 
-    public RunnableNotException getTaskParsFiles(Order order, List<File> files) {
+    private RunnableNotException getTaskParsFiles(Order order, List<File> files) {
         Runnable runnable = () -> {
             log.info("Pars order {}", order.getId());
             AtomicInteger count = new AtomicInteger();
@@ -132,7 +126,7 @@ public class ScheduleService implements AutoCloseable {
                 } catch (IOException e) {
                     orderAccount.setError(e.getMessage());
                     orderAccountService.save(orderAccount);
-                    orderService.setStatus(order,OrderStatusType.ERROR_LOAD);
+                    orderService.setStatus(order, OrderStatusType.ERROR_LOAD);
                     throw new RuntimeException(e);
                 }
             });
@@ -142,9 +136,8 @@ public class ScheduleService implements AutoCloseable {
             } else {
                 order.setCount(count.get());
                 orderService.setStatus(order, OrderStatusType.CALCULATE);
-                calcOrder(order);
-
             }
+            nextStatus(order);
 
 
         };
@@ -153,25 +146,45 @@ public class ScheduleService implements AutoCloseable {
         return new RunnableNotException(runnable);
     }
 
-    public void calcOrder(Order order) {
+    private void calcOrder(Order order) {
         List<OrderAccount> orderAccountList = orderAccountService.findAll(order, null);
-        addTask(calcReport(order.getUserNik(), order, null, orderAccountList));
-        Set<String> yearSet = new HashSet<>();
-        orderAccountList.forEach(orderAccount -> yearSet.add(orderAccount.getYear()));
-        yearSet.forEach(year -> addTask(calcReport(order.getUserNik(), null, year, orderAccountService.findAll(orderService.findAll(order.getUserNik()).stream().filter(order1 -> orderService.getPay(order1).getIsCompleted()).toList(), year))));
-        if(orderService.getStatus(order.getId()).equals(OrderStatusType.CALCULATE.toString())) {
+        addTask(calcReport(order, orderAccountList));
+        if (orderService.getStatus(order.getId()).equals(OrderStatusType.CALCULATE.toString())) {
             orderService.setStatus(order, OrderStatusType.ACCOUNT);
-            addTask(getPay(order));
         }
+        nextStatus(order);
     }
 
-    public RunnableNotException getPay(Order order) {
+    private void calcOrderYear(Order order) {
+        List<OrderAccount> orderAccountList = orderAccountService.findAll(order, null);
+        Set<String> yearSet = new HashSet<>();
+        orderAccountList.forEach(orderAccount -> yearSet.add(orderAccount.getYear()));
+        yearSet.forEach(year ->
+                addTask(
+                        calcReportYear(
+                                year,
+                                order,
+                                orderAccountService.findAll(
+                                        orderService.findAll(
+                                                        order.getUserNik())
+                                                .stream()
+                                                .filter(order1 ->
+                                                        orderService.getPay(order1).getIsCompleted())
+                                                .toList(), year))));
+        nextStatus(order);
+    }
+
+    private void addPay(Order order) {
+        addTask(getPay(order));
+    }
+
+    private RunnableNotException getPay(Order order) {
         Runnable runnable = () -> {
             log.info("Pay order {}", order.getId());
 
             try {
                 payServiceIntegration.sendPay(new PayDTO(null, null, order.getId(), OrderService.getPay(order.getCount()), "Оплата заказа " + order.getId(), null, null, null, null));
-                orderService.setStatus(order,OrderStatusType.PAY);
+                orderService.setStatus(order, OrderStatusType.PAY);
             } catch (ResourceNotFoundRunTime ex) {
                 log.error(ex.getMessage(), ex);
                 throw new ResourceNotFoundRunTime("Сервис оплаты не доступен попробуйте позже");
@@ -179,18 +192,7 @@ public class ScheduleService implements AutoCloseable {
         };
         return new RunnableNotException(runnable);
     }
-    public void getOrderReport(String username, Long orderId, DeferredResult<ResponseEntity<byte[]>> deferredResult) {
-        List<FileDto> fileDtoList = fileServiceIntegration.getFileList("Order",Long.toString(orderId));
-        Set<Long> idSet = new HashSet<>(fileDtoList.stream().map(FileDto::getId).toList());
-        Order order = orderService.findById(orderId).orElseThrow(() -> new ResourceNotFoundRunTime("нет такого заказа"));
-        orderAccountService.findAll(order,null).forEach(orderAccount -> {
-            List<FileDto> fileDtoListUser = fileServiceIntegration.getFileList("User", username + "_" + orderAccount.getYear());
-            idSet.addAll(fileDtoListUser.stream().map(FileDto::getId).toList());
-        });
-        ResponseEntity<byte[]> proxy = fileServiceIntegration.getFile(idSet.stream().toList());
-//        deferredResult.setErrorResult(new ResourceNotFoundRunTime("Замени меня"));
-        deferredResult.setResult(proxy);
-    }
+
 //    // todo Переделать на сбор файлов
 //    public void getOrderReport(String username, List<Long> orderIdList, DeferredResult<ResponseEntity<Resource>> deferredResult) {
 //        List<Order> orderList;
@@ -232,42 +234,48 @@ public class ScheduleService implements AutoCloseable {
 //    @Value("${file.save-report}")
 //    private String pathSaveReport;
 
-    public RunnableNotException calcReport(String user, Order order, String year, List<OrderAccount> orderAccountList) {
+    private RunnableNotException calcReportYear(@NonNull String year, @NonNull Order orderSetStatus, List<OrderAccount> orderAccountList) {
+        Runnable runnable = () -> {
+            String fileExcel = year + ".xlsx";
+            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+            incomeService.dump(outputStream, orderAccountList, year);
+            try {
+                fileServiceIntegration.sendFiles(orderSetStatus.getUserNik(), "user", orderSetStatus.getUserNik() + "_" + year, "Для вас", fileExcel, outputStream);
+                orderService.setStatus(orderSetStatus, OrderStatusType.DOCUMENT_PREPARATION);
+            } catch (ResourceNotFoundException ex) {
+                orderService.setStatus(orderSetStatus, OrderStatusType.CALCULATE_ERROR);
+            }
+
+        };
+        return new RunnableNotException(runnable);
+    }
+
+    private RunnableNotException calcReport(@NonNull Order order, List<OrderAccount> orderAccountList) {
         Runnable runnable = () -> {
 
             Set<String> yearSet = new HashSet<>();
             orderAccountList.forEach(orderAccount -> yearSet.add(orderAccount.getYear()));
 
             if (yearSet.isEmpty()) {
-                orderService.setStatus(order,OrderStatusType.ERROR_LOAD);
-                log.warn("Нет данных для отчета заказ {}",order.getId());
+                orderService.setStatus(order, OrderStatusType.ERROR_LOAD);
+                log.warn("Нет данных для отчета заказ {}", order.getId());
                 return;
             }
             yearSet.forEach(yearSave -> {
-                        String fileExcel = (order == null ? "" : order + "_" + yearSave + "_") +
-                                (year == null ? "" : year) + ".xlsx";
+                        String fileExcel = order + "_" + yearSave + ".xlsx";
                         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-                        incomeService.dump(outputStream, orderAccountList, year);
+                        incomeService.dump(outputStream, orderAccountList, yearSave);
                         try {
-
-
-                            if (order != null && order.getId() != null) {
-                                fileServiceIntegration.sendFiles(user,"order", Long.toString(order.getId()), "Для вас", fileExcel, outputStream);
-                            } else if (year != null) {
-                                fileServiceIntegration.sendFiles(user,"user", user + "_" + year, "Для вас", fileExcel, outputStream);
-                            }
-                        } catch (ResourceNotFoundException ex){
-                            // todo Как установить ошибку если считаем по всем заказам
-                            if(order!= null && order.getId() != null) {
+                            fileServiceIntegration.sendFiles(order.getUserNik(), "order", Long.toString(order.getId()), "Для вас", fileExcel, outputStream);
+                            orderService.setStatus(order,OrderStatusType.READY);
+                        } catch (ResourceNotFoundException ex) {
                                 orderService.setStatus(order, OrderStatusType.CALCULATE_ERROR);
-                            }
                         }
                     }
             );
         };
         return new RunnableNotException(runnable);
     }
-
 //    public RunnableNotException getTaskOrderReport(List<OrderAccount> orderAccountList, List<String> years, DeferredResult<ResponseEntity<Resource>> deferredResult) {
 //        Runnable runnable = () -> {
 //            String fileName;
@@ -337,4 +345,30 @@ public class ScheduleService implements AutoCloseable {
     public void setFileServiceIntegration(FileServiceIntegration fileServiceIntegration) {
         this.fileServiceIntegration = fileServiceIntegration;
     }
+
+    @Autowired
+    public void setIncomeService(IncomeService incomeService) {
+        this.incomeService = incomeService;
+    }
+
+    @Autowired
+    public void setPayServiceIntegration(PayServiceIntegration payServiceIntegration) {
+        this.payServiceIntegration = payServiceIntegration;
+    }
+
+    @Autowired
+    public void setParserCSVService(ParserCSVService parserCSVService) {
+        this.parserCSVService = parserCSVService;
+    }
+
+    @Autowired
+    public void setOrderAccountService(OrderAccountService orderAccountService) {
+        this.orderAccountService = orderAccountService;
+    }
+
+    @Autowired
+    public void setOrderService(OrderService orderService) {
+        this.orderService = orderService;
+    }
+
 }

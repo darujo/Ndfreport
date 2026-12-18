@@ -7,7 +7,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.async.DeferredResult;
 import org.springframework.web.multipart.MultipartFile;
+import ru.daru_jo.dto.file.FileDto;
 import ru.daru_jo.entity.Order;
+import ru.daru_jo.exceptions.ResourceNotFoundRunTime;
+import ru.daru_jo.integration.FileServiceIntegration;
+import ru.daru_jo.service.db.OrderAccountService;
 import ru.daru_jo.service.db.OrderService;
 import ru.daru_jo.type.OrderStatusType;
 
@@ -15,7 +19,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
@@ -25,6 +31,9 @@ public class FileService {
     private String pathSave;
     private ScheduleService scheduleService;
     private OrderService orderService;
+    private FileServiceIntegration fileServiceIntegration;
+    private OrderAccountService orderAccountService;
+
 
     // todo сделать сохранение файлов
     public List<File> saveFiles(Order order, List<MultipartFile> multipartFiles) {
@@ -65,10 +74,19 @@ public class FileService {
         return files;
     }
 
-    public void getOrderReport(String username, Long orderId, DeferredResult<ResponseEntity<byte[]>> deferredResult ){
-        scheduleService.getOrderReport(username, orderId, deferredResult);
-    }
 
+    public void getOrderReport(String username, Long orderId, DeferredResult<ResponseEntity<byte[]>> deferredResult) {
+        List<FileDto> fileDtoList = fileServiceIntegration.getFileList("Order",Long.toString(orderId));
+        Set<Long> idSet = new HashSet<>(fileDtoList.stream().map(FileDto::getId).toList());
+        Order order = orderService.findById(orderId).orElseThrow(() -> new ResourceNotFoundRunTime("нет такого заказа"));
+        orderAccountService.findAll(order,null).forEach(orderAccount -> {
+            List<FileDto> fileDtoListUser = fileServiceIntegration.getFileList("User", username + "_" + orderAccount.getYear());
+            idSet.addAll(fileDtoListUser.stream().map(FileDto::getId).toList());
+        });
+        ResponseEntity<byte[]> proxy = fileServiceIntegration.getFile(idSet.stream().toList());
+//        deferredResult.setErrorResult(new ResourceNotFoundRunTime("Замени меня"));
+        deferredResult.setResult(proxy);
+    }
     @Autowired
     public void setOrderService(OrderService orderService) {
         this.orderService = orderService;
@@ -78,4 +96,13 @@ public class FileService {
         this.scheduleService = scheduleService;
     }
 
+    @Autowired
+    public void setFileServiceIntegration(FileServiceIntegration fileServiceIntegration) {
+        this.fileServiceIntegration = fileServiceIntegration;
+    }
+
+    @Autowired
+    public void setOrderAccountService(OrderAccountService orderAccountService) {
+        this.orderAccountService = orderAccountService;
+    }
 }
