@@ -39,10 +39,16 @@ public class OrderService {
     public Order save(Order order) {
         return orderRepository.save(order);
     }
-
     public List<Order> findAll(String userNik) {
-        Specification<Order> specification = Specifications.eq(null, "userNik", userNik);
-        return orderRepository.findAll(specification, Sort.by(Sort.Direction.DESC, "id"));
+        return findAll(userNik, null);
+    }
+    public List<Order> findAll(OrderStatusType statusType) {
+        return findAll(null,statusType.toString());
+    }
+    public List<Order> findAll(String userNik,String statusType) {
+        Specification<Order> sp = Specifications.eq(null, "userNik", userNik);
+        sp = Specifications.eq(sp, "status", statusType);
+        return orderRepository.findAll(sp, Sort.by(Sort.Direction.DESC, "id"));
     }
 
     public Optional<Order> findById(long id) {

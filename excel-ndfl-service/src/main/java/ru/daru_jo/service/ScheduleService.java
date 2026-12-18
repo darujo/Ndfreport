@@ -243,7 +243,7 @@ public class ScheduleService implements AutoCloseable {
                 fileServiceIntegration.sendFiles(orderSetStatus.getUserNik(), "user", orderSetStatus.getUserNik() + "_" + year, "Для вас", fileExcel, outputStream);
                 orderService.setStatus(orderSetStatus, OrderStatusType.DOCUMENT_PREPARATION);
             } catch (ResourceNotFoundException ex) {
-                orderService.setStatus(orderSetStatus, OrderStatusType.CALCULATE_ERROR);
+                orderService.setStatus(orderSetStatus, OrderStatusType.CALCULATE_YEAR_ERROR);
             }
 
         };

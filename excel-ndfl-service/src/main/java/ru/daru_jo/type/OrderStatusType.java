@@ -12,7 +12,9 @@ public enum OrderStatusType {
     ACCOUNT("Выставление счета"),
     PAY("Ожидает оплату"),
     DOCUMENT_PREPARATION("Подготовка документов"),
-    READY("Готов");
+    READY("Готов"),
+    CALCULATE_YEAR("Расчет за год"),
+    CALCULATE_YEAR_ERROR("Ошибка расчет за год");
 
     private final String name;
 
