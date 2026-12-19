@@ -22,7 +22,7 @@ public class Revenue implements Movement {
     @Column(name = "type")
     private String type; // Asset Category (Класс актива)
     @Column(name = "currencyCode")
-    private String currencyCode; //Currency (Валюта)
+    private String currencyName; //Currency (Валюта)
     @Column(name = "companyName")
     private String companyName; // Symbol (Символ)
     @Column(name = "timestamp")

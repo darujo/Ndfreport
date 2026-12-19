@@ -59,7 +59,7 @@ public class ValuteService {
         CursVal cursVal = getCursValAnaUpdate(currencyModel.getCurrencyName(), currencyModel.getTimestamp());
         if (cursVal == null) {
             //todo доделать чтобы валюта была
-            throw new RuntimeException("Эх цб " + currencyModel.getCurrencyName() + currencyModel.getTimestamp());
+            throw new RuntimeException("Эх цб " + currencyModel.getCurrencyName() + " " +  currencyModel.getTimestamp());
         }
         // "currencyCode,course, amount"
         currencyModel.setCurrencyCode(cursVal.getNumCode());

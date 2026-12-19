@@ -54,7 +54,17 @@ public class ExcelHelper {
     }
 
     public static Sheet createNewList(Workbook wb, String nameList) {
-        return wb.createSheet(nameList);
+        return createNewList(wb, nameList,null);
+    }
+
+    public static Sheet createNewList(Workbook wb, String nameList, Boolean landscape) {
+        Sheet sheet = wb.createSheet(nameList);
+        if(landscape != null) {
+            sheet.getPrintSetup().setLandscape(true);
+        }
+        // При необходимости — размер бумаги (по умолчанию A4, вертикальный)
+//        sheet.getPrintSetup().setPaperSize(XSSFPrintSetup.A4_PAPERSIZE);
+        return sheet;
     }
 
     public static Row getRow(Sheet sheet, Integer number) {

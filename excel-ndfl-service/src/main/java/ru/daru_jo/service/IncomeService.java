@@ -28,27 +28,17 @@ public class IncomeService {
         Workbook wb = ExcelHelper.createWorkbook();
 
         //readWorkbookResource("otchet.xlsx");
-        Sheet sheetTax = ExcelHelper.createNewList(wb, "Налоговый лист");
+        Sheet sheetTax = ExcelHelper.createNewList(wb, "Налоговый лист", true);
 
-        sheetTax.getPrintSetup().setLandscape(true);
         Sheet sheetFinance = ExcelHelper.createNewList(wb, "Финансовый результат");
-        Sheet sheetDeal = ExcelHelper.createNewList(wb, "Сделки");
-// Установка альбомной ориентации
-        sheetDeal.getPrintSetup().setLandscape(true);
-
-        // При необходимости — размер бумаги (по умолчанию A4, вертикальный)
-//        sheet.getPrintSetup().setPaperSize(XSSFPrintSetup.A4_PAPERSIZE);
-        Sheet sheet = ExcelHelper.createNewList(wb, "Купоны");
-        sheetDeal.getPrintSetup().setLandscape(true);
+        Sheet sheetDeal = ExcelHelper.createNewList(wb, "Сделки",true);
+        Sheet sheet = ExcelHelper.createNewList(wb, "Купоны",true);
         dumpCoupon.dump(wb, sheet, orderAccountList, year);
-        sheet = ExcelHelper.createNewList(wb, "Дивиденды");
-        sheetDeal.getPrintSetup().setLandscape(true);
+        sheet = ExcelHelper.createNewList(wb, "Дивиденды",true);
         dumpDividend.dump(wb, sheet, orderAccountList, year);
-        sheet = ExcelHelper.createNewList(wb, "Проценты");
-        sheetDeal.getPrintSetup().setLandscape(true);
+        sheet = ExcelHelper.createNewList(wb, "Проценты",true);
         dumpPercent.dump(wb, sheet, orderAccountList, year);
-        sheet = ExcelHelper.createNewList(wb, "Общие расходы");
-        sheetDeal.getPrintSetup().setLandscape(true);
+        sheet = ExcelHelper.createNewList(wb, "Общие расходы",true);
 
         double amount = dumpExpenses.dump(wb, sheet, orderAccountList, year);
         dumpDeal.dump(wb, sheetDeal, orderAccountList, year, amount);

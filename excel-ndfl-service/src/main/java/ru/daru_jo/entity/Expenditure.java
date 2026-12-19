@@ -18,11 +18,11 @@ public class Expenditure implements Movement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @Column(name = "category")
-    private String category; // Asset Category (Класс актива)
+    private String category; // DealType (Класс актива)
     @Column(name = "type")
     private String type; // Asset Category (Класс актива)
     @Column(name = "currencyCode")
-    private String currencyCode; //Currency (Валюта)
+    private String currencyName; //Currency (Валюта)
     @Column(name = "companyName")
     private String companyName; // Symbol (Символ)
     @Column(name = "timestamp")

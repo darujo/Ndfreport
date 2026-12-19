@@ -13,7 +13,7 @@ public interface Movement {
 
     Double getQuantity();
 
-    String getCurrencyCode();
+    String getCurrencyName();
 
     Double getCommission();
 }
