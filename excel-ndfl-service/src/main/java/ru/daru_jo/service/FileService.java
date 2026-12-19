@@ -1,5 +1,6 @@
 package ru.daru_jo.service;
 
+import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,12 +10,14 @@ import org.springframework.web.context.request.async.DeferredResult;
 import org.springframework.web.multipart.MultipartFile;
 import ru.daru_jo.dto.file.FileDto;
 import ru.daru_jo.entity.Order;
+import ru.daru_jo.exceptions.ResourceNotFoundException;
 import ru.daru_jo.exceptions.ResourceNotFoundRunTime;
 import ru.daru_jo.integration.FileServiceIntegration;
 import ru.daru_jo.service.db.OrderAccountService;
 import ru.daru_jo.service.db.OrderService;
 import ru.daru_jo.type.OrderStatusType;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -104,5 +107,18 @@ public class FileService {
     @Autowired
     public void setOrderAccountService(OrderAccountService orderAccountService) {
         this.orderAccountService = orderAccountService;
+    }
+
+    public void saveUserFile(String userNik, @NonNull String year, String fileExcel, ByteArrayOutputStream outputStream) throws ResourceNotFoundException {
+        fileServiceIntegration.sendFiles(userNik, "user", userNik + "_" + year, "Для вас", fileExcel, outputStream);
+
+    }
+
+    public void saveOrderFileResult(String userNik, Long id, String fileExcel, ByteArrayOutputStream outputStream) throws ResourceNotFoundException {
+        fileServiceIntegration.sendFiles(userNik, "order", Long.toString(id), "Для вас", fileExcel, outputStream);
+    }
+
+    public void saveOrderFilePars(String userNik, Long id, String fileExcel, ByteArrayOutputStream outputStream) throws ResourceNotFoundException {
+        fileServiceIntegration.sendFiles(userNik, "order", Long.toString(id), "pars", fileExcel, outputStream);
     }
 }

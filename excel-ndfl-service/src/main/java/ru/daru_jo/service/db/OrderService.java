@@ -13,6 +13,7 @@ import ru.daru_jo.entity.Order;
 import ru.daru_jo.exceptions.ResourceNotFoundException;
 import ru.daru_jo.integration.PayServiceIntegration;
 import ru.daru_jo.repository.OrderRepository;
+import ru.daru_jo.service.ScheduleService;
 import ru.daru_jo.specifications.Specifications;
 import ru.daru_jo.type.OrderStatusType;
 import ru.darujo.exceptions.ResourceNotFoundRunTime;
@@ -25,19 +26,12 @@ import java.util.Optional;
 public class OrderService {
     private OrderRepository orderRepository;
     private PayServiceIntegration payServiceIntegration;
-
-    @Autowired
-    public void setOrderRepository(OrderRepository orderAccountRepository) {
-        this.orderRepository = orderAccountRepository;
-    }
-
-    @Autowired
-    public void setPayServiceIntegration(PayServiceIntegration payServiceIntegration) {
-        this.payServiceIntegration = payServiceIntegration;
-    }
+    private ScheduleService scheduleService;
 
     public Order save(Order order) {
-        return orderRepository.save(order);
+        order = orderRepository.save(order);
+        scheduleService.nextStatus(order);
+        return order;
     }
     public List<Order> findAll(String userNik) {
         return findAll(userNik, null);
@@ -124,4 +118,20 @@ public class OrderService {
     public String getStatus(Long orderId) {
         return findById(orderId).orElseThrow(() -> new ResourceNotFoundRunTime("нет его")).getStatus();
     }
+
+    @Autowired
+    public void setScheduleService(ScheduleService scheduleService) {
+        this.scheduleService = scheduleService;
+    }
+
+    @Autowired
+    public void setOrderRepository(OrderRepository orderAccountRepository) {
+        this.orderRepository = orderAccountRepository;
+    }
+
+    @Autowired
+    public void setPayServiceIntegration(PayServiceIntegration payServiceIntegration) {
+        this.payServiceIntegration = payServiceIntegration;
+    }
+
 }

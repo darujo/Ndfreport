@@ -10,7 +10,6 @@ import ru.daru_jo.entity.Order;
 import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.exceptions.ResourceNotFoundException;
 import ru.daru_jo.exceptions.ResourceNotFoundRunTime;
-import ru.daru_jo.integration.FileServiceIntegration;
 import ru.daru_jo.integration.PayServiceIntegration;
 import ru.daru_jo.model.RunnableNotException;
 import ru.daru_jo.service.db.OrderAccountService;
@@ -34,10 +33,11 @@ public class ScheduleService implements AutoCloseable {
     private OrderService orderService;
     private PayServiceIntegration payServiceIntegration;
     private IncomeService incomeService;
-    private FileServiceIntegration fileServiceIntegration;
+//    private FileServiceIntegration fileServiceIntegration;
 
 
     private final ScheduledExecutorService executor = Executors.newScheduledThreadPool(3);
+    private FileService fileService;
 
     // todo сделать продолжение обработки при старте
     @PostConstruct
@@ -67,6 +67,8 @@ public class ScheduleService implements AutoCloseable {
             return this::addPay;
         } else if (status.equals(OrderStatusType.CALCULATE_YEAR)) {
             return this::calcOrderYear;
+        } else if (status.equals(OrderStatusType.RE_CALCULATE)) {
+            return this::calcOrder;
         }
         return null;
     }
@@ -137,7 +139,7 @@ public class ScheduleService implements AutoCloseable {
                 order.setCount(count.get());
                 orderService.setStatus(order, OrderStatusType.CALCULATE);
             }
-            nextStatus(order);
+//            nextStatus(order);
 
 
         };
@@ -149,10 +151,8 @@ public class ScheduleService implements AutoCloseable {
     private void calcOrder(Order order) {
         List<OrderAccount> orderAccountList = orderAccountService.findAll(order, null);
         addTask(calcReport(order, orderAccountList));
-        if (orderService.getStatus(order.getId()).equals(OrderStatusType.CALCULATE.toString())) {
-            orderService.setStatus(order, OrderStatusType.ACCOUNT);
-        }
-        nextStatus(order);
+
+//        nextStatus(order);
     }
 
     private void calcOrderYear(Order order) {
@@ -171,7 +171,7 @@ public class ScheduleService implements AutoCloseable {
                                                 .filter(order1 ->
                                                         orderService.getPay(order1).getIsCompleted())
                                                 .toList(), year))));
-        nextStatus(order);
+//        nextStatus(order);
     }
 
     private void addPay(Order order) {
@@ -240,7 +240,7 @@ public class ScheduleService implements AutoCloseable {
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
             incomeService.dump(outputStream, orderAccountList, year);
             try {
-                fileServiceIntegration.sendFiles(orderSetStatus.getUserNik(), "user", orderSetStatus.getUserNik() + "_" + year, "Для вас", fileExcel, outputStream);
+                fileService.saveUserFile(orderSetStatus.getUserNik(),year,fileExcel, outputStream);
                 orderService.setStatus(orderSetStatus, OrderStatusType.DOCUMENT_PREPARATION);
             } catch (ResourceNotFoundException ex) {
                 orderService.setStatus(orderSetStatus, OrderStatusType.CALCULATE_YEAR_ERROR);
@@ -266,13 +266,18 @@ public class ScheduleService implements AutoCloseable {
                         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
                         incomeService.dump(outputStream, orderAccountList, yearSave);
                         try {
-                            fileServiceIntegration.sendFiles(order.getUserNik(), "order", Long.toString(order.getId()), "Для вас", fileExcel, outputStream);
+                            fileService.saveOrderFileResult(order.getUserNik(), order.getId(),fileExcel, outputStream);
                             orderService.setStatus(order,OrderStatusType.READY);
                         } catch (ResourceNotFoundException ex) {
                                 orderService.setStatus(order, OrderStatusType.CALCULATE_ERROR);
                         }
                     }
             );
+            if (order.getStatus().equals(OrderStatusType.CALCULATE.toString())) {
+                orderService.setStatus(order, OrderStatusType.ACCOUNT);
+            } else if (order.getStatus().equals(OrderStatusType.RE_CALCULATE.toString())) {
+                orderService.setStatus(order, OrderStatusType.CALCULATE_YEAR);
+            }
         };
         return new RunnableNotException(runnable);
     }
@@ -342,11 +347,6 @@ public class ScheduleService implements AutoCloseable {
 //    }
 
     @Autowired
-    public void setFileServiceIntegration(FileServiceIntegration fileServiceIntegration) {
-        this.fileServiceIntegration = fileServiceIntegration;
-    }
-
-    @Autowired
     public void setIncomeService(IncomeService incomeService) {
         this.incomeService = incomeService;
     }
@@ -371,4 +371,8 @@ public class ScheduleService implements AutoCloseable {
         this.orderService = orderService;
     }
 
+    @Autowired
+    public void setFileService(FileService fileService) {
+        this.fileService = fileService;
+    }
 }

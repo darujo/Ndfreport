@@ -7,8 +7,13 @@ public enum OrderStatusType {
     NEW("Новый"),
     LOAD("Разбор загруженных файлов"),
     ERROR_LOAD("Ошибка разбора файла"),
+
+    RE_CALCULATE("Пересчет"),
+    RE_CALCULATE_ERROR("Ошибка пересчета"),
+
     CALCULATE("Расчет"),
     CALCULATE_ERROR("Ошибка расчет"),
+
     ACCOUNT("Выставление счета"),
     PAY("Ожидает оплату"),
     DOCUMENT_PREPARATION("Подготовка документов"),
