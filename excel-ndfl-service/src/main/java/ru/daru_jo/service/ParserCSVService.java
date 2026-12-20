@@ -218,7 +218,10 @@ public class ParserCSVService {
 
     private void saveInterest(OrderAccount orderAccount, String[] record) {
         if (!record[2].startsWith("Total")
-                && !record[1].startsWith("Header")) {
+                && !record[1].startsWith("Header")
+                && !record[4].startsWith("Purchase Accrued Interest ")
+                && !record[4].startsWith("Bond Coupon Payment ")
+        ){
             Percent percent = new Percent(
                     null,
                     record[4],

@@ -19,14 +19,19 @@ public class BondService {
     public void setBondRepository(BondRepository bondRepository) {
         this.bondRepository = bondRepository;
     }
-
+    private final Sort sort = Sort.by("orderAccount", "type", "date", "code");
+    public List<Bond> findAll(OrderAccount orderAccount, String type) {
+        return findAll(orderAccount,type,sort);
+    }
     public List<Bond> findAll(OrderAccount orderAccount, String type, Sort sort) {
         Specification<Bond> specification = Specification.unrestricted();
         specification = Specifications.eq(specification,"orderAccount", orderAccount);
         specification = Specifications.eq(specification,"type",type);
         return bondRepository.findAll(specification,sort);
     }
-
+    public List<Bond> findAll(OrderAccount orderAccount, List<String> types) {
+        return findAll(orderAccount, types, sort);
+    }
     public List<Bond> findAll(OrderAccount orderAccount, List<String> types, Sort sort) {
         Specification<Bond> specification = Specification.unrestricted();
         specification = Specifications.eq(specification,"orderAccount", orderAccount);

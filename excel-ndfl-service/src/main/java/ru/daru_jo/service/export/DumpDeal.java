@@ -3,25 +3,20 @@ package ru.daru_jo.service.export;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.*;
 import ru.daru_jo.helper.ExcelHelper;
 import ru.daru_jo.model.*;
 import ru.daru_jo.service.IncomeService;
-import ru.daru_jo.service.db.FinanceResultService;
-import ru.daru_jo.service.db.ValuteService;
-import ru.daru_jo.service.db.ExpenditureService;
-import ru.daru_jo.service.db.RevenueService;
+import ru.daru_jo.service.db.*;
 import ru.daru_jo.type.AssetType;
 import ru.daru_jo.type.ColorImp;
 import ru.daru_jo.type.DealType;
 import ru.daru_jo.type.OperationType;
 
-import java.util.LinkedHashMap;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -31,6 +26,7 @@ public class DumpDeal {
     private RevenueService revenueService;
     private ExpenditureService expenditureService;
     private ValuteService valuteService;
+    private BondService bondService;
 //    private DumpCoupon dumpCoupon;
 
     public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year, double amount) {
@@ -61,23 +57,79 @@ public class DumpDeal {
             count.set(count.get() + revenueList.size());
             revenueList.forEach(revenue -> {
 
-                amount.set(amount.get() + revenue.getQuantity() * revenue.getPrice());
-                Map<String, Deal> dealList = mapDeal
-                        .computeIfAbsent(orderAccount.getAccount(), s -> new LinkedHashMap<>())
-                        .computeIfAbsent(revenue.getCategory(), k -> new LinkedHashMap<>());
-                Deal deal = dealList.computeIfAbsent(revenue.getCompanyName(), k -> new Deal(revenue.getCompanyName(), new LinkedList<>()));
-                RevenueModel revenueModel = getRevenueModel(revenue, OperationType.SALE);
-                deal.getRevenueList().add(revenueModel);
+                RevenueModel revenueModel = addRevenue(orderAccount, revenue, amount, mapDeal);
                 addMove(revenue, revenueModel, OperationType.COMMISSION_SALE);
 
             });
             expenditureService.findAll(orderAccount).forEach(expenditure -> addMoveAndMinus(expenditure, orderAccount.getAccount(), mapDeal));
+            List<String> revenueTypes = new ArrayList<>();
+            revenueTypes.add(OperationType.COUPON_PAYMENT.toString());
+
+            revenueTypes.add(OperationType.BOND_FULL_CALL.toString());
+            List<Bond> bondList = bondService.findAll(orderAccount, revenueTypes);
+            bondList.forEach(coupon -> addRevenue(orderAccount, AssetType.Bonds.getType().toString(), AssetType.Bonds.getType().toString(), getRevenueModel(coupon), amount, mapDeal));
+
+            List<String> expenditureTypes = new ArrayList<>();
+            expenditureTypes.add(OperationType.COUPON_NKD.toString());
+            expenditureTypes.add(OperationType.COUPON_NKD_MINUS.toString());
+            expenditureTypes.add(OperationType.BOND_CLOSED_LOT.toString());
+
+            bondList = bondService.findAll(orderAccount, expenditureTypes);
+            bondList.forEach(couponNKDMinus -> {
+                Movement expenditureModel = getExpenditureModel(couponNKDMinus);
+                addMoveAndMinus(expenditureModel, OperationType.valueOf(couponNKDMinus.getType()), orderAccount.getAccount(), mapDeal);
+
+            });
+//            percentService.findAll(orderAccount, null, false).forEach(percent ->{
+//                PercentModel model = new PercentModel(percent);
+//                model.setAmountInCur(-1 * model.getAmountInCur());
+//                addMoveAndMinus(
+//                            model, OperationType.COUPON_NKD_MINUS, orderAccount.getAccount(), mapDeal);});
         });
         return new Move(mapDeal, amount.get());
     }
 
+//    public void addCoupon(List<OrderAccount> orderAccountList, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
+//        orderAccountList.forEach(orderAccount -> {
+//            Map<String, Deal> dealList = mapDeal
+//                    .computeIfAbsent(orderAccount.getAccount(), s -> new LinkedHashMap<>())
+//                    .computeIfAbsent(AssetType.Bonds.getType().toString(), s -> new LinkedHashMap<>());
+//
+//        });
+//    }
+
+    private CouponModel getExpenditureModel(Bond bond) {
+        return new CouponModel(bond);
+    }
+
+    public RevenueModel getRevenueModel(Bond bond) {
+        AssetType assetType = AssetType.Bonds;
+        OperationType operation = OperationType.valueOf(bond.getType());
+        return new RevenueModel(operation, bond.getDate(), null, null, bond.getCurrency(), Integer.toString(assetType.getRevenueCode()), operation.getText(), bond.getAmount());
+    }
+
+    private @NonNull RevenueModel addRevenue(OrderAccount orderAccount, Revenue revenue, AtomicReference<Double> amount, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
+        return addRevenue(orderAccount, revenue.getCategory(), revenue.getCompanyName(), getRevenueModel(revenue, OperationType.SALE), amount, mapDeal);
+    }
+
+    private @NonNull RevenueModel addRevenue(OrderAccount orderAccount, String category, String companyName, RevenueModel revenueModel, AtomicReference<Double> amount, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
+        amount.set(amount.get() + (revenueModel.getQuantity() == null ? revenueModel.getAmount() : revenueModel.getQuantity() * revenueModel.getPrice()));
+        Map<String, Deal> dealList = mapDeal
+                .computeIfAbsent(orderAccount.getAccount(), s -> new LinkedHashMap<>())
+                .computeIfAbsent(category, k -> new LinkedHashMap<>());
+        Deal deal = dealList.computeIfAbsent(companyName, k -> new Deal(companyName, new LinkedList<>()));
+
+        deal.getRevenueList().add(revenueModel);
+        return revenueModel;
+    }
+
     private void addMoveAndMinus(Movement movement, String account, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
-        ExpenditureModel expenditureModel = getExpenditureModel(movement, OperationType.BUY);
+        addMoveAndMinus(movement, OperationType.BUY, account, mapDeal);
+    }
+
+    private void addMoveAndMinus(Movement movement, OperationType operationType, String account, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
+
+        ExpenditureModel expenditureModel = getExpenditureModel(movement, operationType);
         if (expenditureModel != null) {
             Map<String, Deal> dealList = mapDeal
                     .computeIfAbsent(account, s -> new LinkedHashMap<>())
@@ -89,9 +141,9 @@ public class DumpDeal {
                     revenueModel.addExpenditureAndMinus(expenditureModel);
                     if (quantityDistributed > expenditureModel.getQuantityDistributed()) {
                         ExpenditureModel commissionModel = getExpenditureModel(movement, OperationType.COMMISSION_BUY, (quantityDistributed - expenditureModel.getQuantityDistributed()) / expenditureModel.getQuantity());
-                        if (commissionModel != null) {
-                            revenueModel.addExpenditure(commissionModel);
-                        }
+
+                        revenueModel.addExpenditure(commissionModel);
+
                     }
                 }
                 if (expenditureModel.getQuantityDistributed().equals(0d)) {
@@ -159,7 +211,8 @@ public class DumpDeal {
                         );
                     }
                 });
-                deal.getExpenditureModelNotRevenueList().forEach(expenditureModel -> valuteService.updateCurrObject(expenditureModel));
+                deal.getExpenditureModelNotRevenueList().forEach(expenditureModel ->
+                        valuteService.updateCurrObject(expenditureModel));
             });
             dump(wb, sheet, resultRow, dealMap.values().stream().toList());
             createResult(wb, sheet, resultRow.getRow(), 0, "Доход по операциям с " + categoryName, resultRow.getRevenueAmount(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9)));
@@ -179,13 +232,23 @@ public class DumpDeal {
     }
 
     private ExpenditureModel getExpenditureModel(Movement movement, OperationType operationType, Double ratio) {
-        ExpenditureModel expenditureModel = null;
+        ExpenditureModel expenditureModel;
         if (operationType.equals(OperationType.BUY)) {
-            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyCode(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), null);
+            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), null);
         } else if (operationType.equals(OperationType.COMMISSION_SALE) && movement.getCommission() != null) {
-            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyCode(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionSale()), operationType.getText(), movement.getCommission() * ratio);
+            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionSale()), operationType.getText(), movement.getCommission() * ratio);
         } else if (operationType.equals(OperationType.COMMISSION_BUY) && movement.getCommission() != null) {
-            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyCode(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionBuy()), operationType.getText(), movement.getCommission() * ratio);
+            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionBuy()), operationType.getText(), movement.getCommission() * ratio);
+        } else if (operationType.equals(OperationType.COUPON_NKD_MINUS)) {
+            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), null);
+        } else if (operationType.equals(OperationType.COUPON_NKD)) {
+            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), null);
+        } else if (operationType.equals(OperationType.BOND_CLOSED_LOT)) {
+            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), null);
+        } else {
+            log.warn("Нет обработчика {}", operationType);
+            return null;
+
         }
 //        if (expenditureModel != null) {
 //            valuteService.updateCurrObject(expenditureModel);
@@ -195,7 +258,7 @@ public class DumpDeal {
     }
 
     private RevenueModel getRevenueModel(Revenue revenue, OperationType operationType) {
-        RevenueModel revenueModel = new RevenueModel(operationType, revenue.getTimestamp(), revenue.getPrice(), revenue.getQuantity(), revenue.getCurrencyCode(), Integer.toString(AssetType.valueOf(revenue.getType()).getRevenueCode()), operationType.getText());
+        RevenueModel revenueModel = new RevenueModel(operationType, revenue.getTimestamp(), revenue.getPrice(), revenue.getQuantity(), revenue.getCurrencyName(), Integer.toString(AssetType.valueOf(revenue.getType()).getRevenueCode()), operationType.getText());
         valuteService.updateCurrObject(revenueModel);
         return revenueModel;
     }
@@ -229,38 +292,37 @@ public class DumpDeal {
         cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE), IncomeService.getFont(wb, (short) 9)));
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 9, 17));
 
-        deal.getRevenueList().forEach(revenueModel -> {
-            IncomeService.createHead(sheet, rowNum.incrementAndGet(), 0, new String[]{"Дата", "Цена", "Кол-во", "В валюте", "Валюта", "Курс", "В рублях", "Код", "Вид дохода"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
-
-            IncomeService.createHead(sheet, rowNum.get(), 9, new String[]{"Дата", "Цена", "Кол-во", "В валюте", "Валюта", "Курс", "В рублях", "Код", "Вид дохода"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
-
-            int colRow = getColRow(revenueModel);
-
-            double amountRevenue = createRows(wb, sheet, rowNum.incrementAndGet(), 0, revenueModel);
-            FinanceResultService.addCode(revenueModel.getCode(), revenueModel.getAmountInCur());
-            double amountExpenditure = createRows(wb, sheet, rowNum.get(), 9, revenueModel.getExpenditureModelList(), revenueModel.getCode());
-            rowNum.set(rowNum.get() + colRow);
-
-            createResult(wb, sheet, rowNum.get(), 0, "Итого доход по операции", amountRevenue, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
-            createResult(wb, sheet, rowNum.getAndIncrement(), 9, "Итого расход по операции", amountExpenditure, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
-            rowNum.incrementAndGet();
-
-            createResult(wb, sheet, rowNum.getAndIncrement(), 0, "Итого прибыль/убыток по позиции", amountRevenue - amountExpenditure, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
-
-            resultRow.setRevenueAmount(resultRow.getRevenueAmount() + amountRevenue);
-            resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + amountExpenditure);
-        });
+        deal.getRevenueList().forEach(revenueModel -> dump(wb, sheet, resultRow, revenueModel, revenueModel.getExpenditureModelList(), rowNum));
+        dump(wb, sheet, resultRow, null, deal.getExpenditureModelNotRevenueList(), rowNum);
         resultRow.setRow(rowNum.incrementAndGet());
     }
 
-    private static int getColRow(RevenueModel revenueModel) {
-        int colRow;
-        if (revenueModel.getExpenditureModelList() == null) {
-            colRow = 1;
-        } else {
-            colRow = revenueModel.getExpenditureModelList().size();
+    private static void dump(Workbook wb, Sheet sheet, ResultRow resultRow, RevenueModel revenueModel, List<ExpenditureModel> expenditureModelList, AtomicInteger rowNum) {
+        IncomeService.createHead(sheet, rowNum.incrementAndGet(), 0, new String[]{"Дата", "Цена", "Кол-во", "В валюте", "Валюта", "Курс", "В рублях", "Код", "Вид дохода"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
+
+        IncomeService.createHead(sheet, rowNum.get(), 9, new String[]{"Дата", "Цена", "Кол-во", "В валюте", "Валюта", "Курс", "В рублях", "Код", "Вид дохода"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
+
+        int colRow = Math.max(1, expenditureModelList.size());
+        rowNum.incrementAndGet();
+        double amountRevenue = 0.0;
+        double amountExpenditure;
+        if (revenueModel != null) {
+            amountRevenue = createRows(wb, sheet, rowNum.get(), 0, revenueModel);
+            FinanceResultService.addCode(revenueModel.getCode(), revenueModel.getAmountInCur());
         }
-        return colRow;
+
+        amountExpenditure = createRows(wb, sheet, rowNum.get(), 9, expenditureModelList, revenueModel != null ? revenueModel.getCode() : "1530");
+
+        rowNum.set(rowNum.get() + colRow);
+
+        createResult(wb, sheet, rowNum.get(), 0, "Итого доход по операции", amountRevenue, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
+        createResult(wb, sheet, rowNum.getAndIncrement(), 9, "Итого расход по операции", amountExpenditure, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
+        rowNum.incrementAndGet();
+
+        createResult(wb, sheet, rowNum.getAndIncrement(), 0, "Итого прибыль/убыток по позиции", amountRevenue - amountExpenditure, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
+
+        resultRow.setRevenueAmount(resultRow.getRevenueAmount() + amountRevenue);
+        resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + amountExpenditure);
     }
 
     private static Double createRows(Workbook wb, Sheet sheet, Integer rowNum, int cellStart, MovementModel movementModel) {
@@ -290,7 +352,7 @@ public class DumpDeal {
 
         IncomeService.addCell(wb, row, cellStartRow, movementModel.getAmount(), cellStyle);
         cellStartRow++;
-
+        IncomeService.addCell(row, cellStartRow, movementModel.getCode(), IncomeService.getCellStyleColor(wb, IncomeService.getFont(wb, (short) 9), true));
         cellStartRow++;
 
         IncomeService.addCell(row, cellStartRow, movementModel.getTypeOf(), IncomeService.getCellStyleColor(wb, IncomeService.getFont(wb, (short) 9), true));
@@ -334,6 +396,11 @@ public class DumpDeal {
     @Autowired
     public void setValuteService(ValuteService valuteService) {
         this.valuteService = valuteService;
+    }
+
+    @Autowired
+    public void setBondService(BondService bondService) {
+        this.bondService = bondService;
     }
 
 //    @Autowired
