@@ -82,11 +82,14 @@ public class IncomeService {
 
 
         DataFormat dataFormat = wb.createDataFormat();
-        if (amount % 1 == 0) {
-            style.setDataFormat(dataFormat.getFormat("0"));
-        } else {
-            style.setDataFormat(dataFormat.getFormat("0.##"));
-        }
+//        if (amount % 1 == 0) {
+//            style.setDataFormat(dataFormat.getFormat("0"));
+//        } else {
+//            style.setDataFormat(dataFormat.getFormat(
+//                    "0,##;-0,##"));
+        style.setDataFormat(dataFormat.getFormat("General"));
+//        }
+
         cell.setCellStyle(style);
         cell.setCellValue(amount);
 
