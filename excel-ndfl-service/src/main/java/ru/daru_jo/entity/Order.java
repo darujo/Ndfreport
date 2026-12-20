@@ -31,7 +31,7 @@ public class Order {
     @Column(name = "count")
     private Integer count;
 
-    @OneToMany(mappedBy = "order", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "order", fetch = FetchType.EAGER)
     private List<OrderAccount> orderAccountList;
     @Column(name = "delim_double")
     private String delimDouble;

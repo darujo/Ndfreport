@@ -41,7 +41,10 @@ public class FileServiceIntegration extends ServiceIntegration {
                 return true;
             }
         };
+        sendFiles(username, objectType, objectId, dir, fileName, fileResource);
+    }
 
+    public void sendFiles(String username, String objectType, String objectId, String dir, String fileName, Resource fileResource) throws ResourceNotFoundException {
         MultipartBodyBuilder builder = new MultipartBodyBuilder();
         builder.part("file", fileResource)
                 .filename(fileName) // имя в Content-Disposition части multipart
@@ -56,20 +59,21 @@ public class FileServiceIntegration extends ServiceIntegration {
         try {
             webClient.post()
                     .uri(sb.toString())
-                    .header("username",username)
+                    .header("username", username)
                     .contentType(MediaType.MULTIPART_FORM_DATA)
                     .body(BodyInserters.fromMultipartData(builder.build())) // ключевая строка
                     .retrieve()
-                    .bodyToMono(String.class)
+                    .bodyToFlux(Long.class)
                     .doOnError(throwable -> log.error(throwable.getMessage()))
+                    .collectList()
                     .block();
         } catch (RuntimeException ex) {
             throw new ResourceNotFoundException("(api-pay) не доступен подождите или обратитесь к администратору " + ex.getMessage());
         }
     }
 
-    public  ResponseEntity<byte[]> getFile(List<Long> fileId) {
-        if(fileId== null || fileId.isEmpty()){
+    public ResponseEntity<byte[]> getFile(List<Long> fileId) {
+        if (fileId == null || fileId.isEmpty()) {
             throw new ResourceNotFoundRunTime("Нет файлов");
         }
         StringBuilder sb = new StringBuilder();
@@ -93,12 +97,15 @@ public class FileServiceIntegration extends ServiceIntegration {
                 .headers(h -> h.addAll(upstream.getHeaders()))
                 .body(upstream.getBody());
     }
-
     public List<FileDto> getFileList(String objectType, String objectId) {
+        return getFileList(objectType, objectId, null);
+    }
+    public List<FileDto> getFileList(String objectType, String objectId, String dir) {
 
         StringBuilder sb = new StringBuilder();
         addTeg(sb, "objectType", objectType.toLowerCase());
         addTeg(sb, "objectId", objectId);
+        addTeg(sb, "dir", dir);
 
         return webClient.get()
                 .uri("/documents" + sb)

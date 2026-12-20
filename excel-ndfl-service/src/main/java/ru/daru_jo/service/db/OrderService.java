@@ -26,11 +26,10 @@ import java.util.Optional;
 public class OrderService {
     private OrderRepository orderRepository;
     private PayServiceIntegration payServiceIntegration;
-    private ScheduleService scheduleService;
 
     public Order save(Order order) {
         order = orderRepository.save(order);
-        scheduleService.nextStatus(order);
+        ScheduleService.getInstance().nextStatus(order);
         return order;
     }
     public List<Order> findAll(String userNik) {
@@ -117,11 +116,6 @@ public class OrderService {
 
     public String getStatus(Long orderId) {
         return findById(orderId).orElseThrow(() -> new ResourceNotFoundRunTime("нет его")).getStatus();
-    }
-
-    @Autowired
-    public void setScheduleService(ScheduleService scheduleService) {
-        this.scheduleService = scheduleService;
     }
 
     @Autowired

@@ -38,14 +38,20 @@ public class ScheduleService implements AutoCloseable {
 
     private final ScheduledExecutorService executor = Executors.newScheduledThreadPool(3);
     private FileService fileService;
+    private static ScheduleService INCTANSE;
 
-    // todo сделать продолжение обработки при старте
+    public static ScheduleService getInstance() {
+        return INCTANSE;
+    }
+
     @PostConstruct
     public void init() {
+        INCTANSE = this;
         for (OrderStatusType statusType : OrderStatusType.values()) {
             Consumer<Order> consumer = statusCalc(statusType);
             if (consumer != null) {
-                orderService.findAll(statusType).forEach(consumer);
+                List<Order> orderList = orderService.findAll(statusType);
+                orderList.forEach(consumer);
             }
         }
     }
@@ -59,8 +65,7 @@ public class ScheduleService implements AutoCloseable {
 
     private Consumer<Order> statusCalc(@NonNull OrderStatusType status) {
         if (status.equals(OrderStatusType.LOAD)) {
-            // todo Доделать сохранение файлов
-            return null;
+            return this::addTaskPars;
         } else if (status.equals(OrderStatusType.CALCULATE)) {
             return this::calcOrder;
         } else if (status.equals(OrderStatusType.ACCOUNT)) {
@@ -73,9 +78,9 @@ public class ScheduleService implements AutoCloseable {
         return null;
     }
 
-    public void addTaskPars(Order order, List<File> files) {
+    public void addTaskPars(Order order) {
         if (order.getStatus().equals(OrderStatusType.LOAD.toString())) {
-            addTask(getTaskParsFiles(order, files));
+            addTask(getTaskParsFiles(order));
         }
     }
 
@@ -99,39 +104,41 @@ public class ScheduleService implements AutoCloseable {
     }
 
 
-    private RunnableNotException getTaskParsFiles(Order order, List<File> files) {
+    private RunnableNotException getTaskParsFiles(Order order) {
         Runnable runnable = () -> {
             log.info("Pars order {}", order.getId());
             AtomicInteger count = new AtomicInteger();
             AtomicBoolean loadError = new AtomicBoolean(false);
-            files.parallelStream().forEach(file ->
-            {
-                OrderAccount orderAccount = new OrderAccount();
-                orderAccount.setOrder(order);
-                orderAccountService.save(orderAccount);
-                order.getOrderAccountList().add(orderAccount);
-                orderService.save(order);
+            orderAccountService.delete(order);
+            fileService.getFilePar(order)
+                    .parallelStream().forEach(fileDto ->
+                    {
+                        OrderAccount orderAccount = new OrderAccount();
+                        orderAccount.setOrder(order);
+                        orderAccountService.save(orderAccount);
+                        order.getOrderAccountList().add(orderAccount);
+                        orderService.save(order);
 
-                try {
-                    log.info("Load file {}", file.getName());
-                    count.set(count.get() + parserCSVService.readDataLineByLine(orderAccount, new InputStreamReader(new FileInputStream(file)), order.getDelimDouble()));
-                    if (order.getYearList() == null) {
-                        order.setYearList(new ArrayList<>());
-                    }
-                    if (!order.getYearList().contains(orderAccount.getYear())) {
-                        order.getYearList().add(orderAccount.getYear());
-                    }
-                    loadError.set(loadError.get() || orderAccount.getError() != null);
+                        try {
+                            byte[] bytes = fileService.getFile(fileDto.getId());
+                            count.set(count.get() + parserCSVService.readDataLineByLine(orderAccount, new InputStreamReader(new ByteArrayInputStream(bytes)), order.getDelimDouble()));
+                            if (order.getYearList() == null) {
+                                order.setYearList(new ArrayList<>());
+                            }
+                            if (!order.getYearList().contains(orderAccount.getYear())) {
+                                order.getYearList().add(orderAccount.getYear());
+                            }
+                            loadError.set(loadError.get() || orderAccount.getError() != null);
 //                    orderService.save(order);
 
 
-                } catch (IOException e) {
-                    orderAccount.setError(e.getMessage());
-                    orderAccountService.save(orderAccount);
-                    orderService.setStatus(order, OrderStatusType.ERROR_LOAD);
-                    throw new RuntimeException(e);
-                }
-            });
+                        } catch (ResourceNotFoundRunTime e) {
+                            orderAccount.setError(e.getMessage());
+                            orderAccountService.save(orderAccount);
+                            orderService.setStatus(order, OrderStatusType.ERROR_LOAD);
+                            throw new RuntimeException(e);
+                        }
+                    });
             if (loadError.get()) {
                 orderService.setStatus(order, OrderStatusType.ERROR_LOAD);
 
@@ -240,7 +247,7 @@ public class ScheduleService implements AutoCloseable {
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
             incomeService.dump(outputStream, orderAccountList, year);
             try {
-                fileService.saveUserFile(orderSetStatus.getUserNik(),year,fileExcel, outputStream);
+                fileService.saveUserFile(orderSetStatus.getUserNik(), year, fileExcel, outputStream);
                 orderService.setStatus(orderSetStatus, OrderStatusType.DOCUMENT_PREPARATION);
             } catch (ResourceNotFoundException ex) {
                 orderService.setStatus(orderSetStatus, OrderStatusType.CALCULATE_YEAR_ERROR);
@@ -262,14 +269,14 @@ public class ScheduleService implements AutoCloseable {
                 return;
             }
             yearSet.forEach(yearSave -> {
-                        String fileExcel = order + "_" + yearSave + ".xlsx";
+                        String fileExcel = order.getId() + "_" + yearSave + ".xlsx";
                         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
                         incomeService.dump(outputStream, orderAccountList, yearSave);
                         try {
-                            fileService.saveOrderFileResult(order.getUserNik(), order.getId(),fileExcel, outputStream);
-                            orderService.setStatus(order,OrderStatusType.READY);
+                            fileService.saveOrderFileResult(order.getUserNik(), order.getId(), fileExcel, outputStream);
+                            orderService.setStatus(order, OrderStatusType.READY);
                         } catch (ResourceNotFoundException ex) {
-                                orderService.setStatus(order, OrderStatusType.CALCULATE_ERROR);
+                            orderService.setStatus(order, OrderStatusType.CALCULATE_ERROR);
                         }
                     }
             );

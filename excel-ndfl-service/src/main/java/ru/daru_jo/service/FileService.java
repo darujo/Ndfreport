@@ -3,7 +3,7 @@ package ru.daru_jo.service;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.async.DeferredResult;
@@ -18,10 +18,6 @@ import ru.daru_jo.service.db.OrderService;
 import ru.daru_jo.type.OrderStatusType;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -30,52 +26,64 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Service
 @Slf4j
 public class FileService {
-    @Value("${file.save-into}")
-    private String pathSave;
-    private ScheduleService scheduleService;
+//    @Value("${file.save-into}")
+//    private String pathSave;
+//    private ScheduleService scheduleService;
     private OrderService orderService;
     private FileServiceIntegration fileServiceIntegration;
     private OrderAccountService orderAccountService;
 
 
     // todo сделать сохранение файлов
-    public List<File> saveFiles(Order order, List<MultipartFile> multipartFiles) {
-        List<File> files = new ArrayList<>();
-        File directory = new File(pathSave + "/" + order.getId());
-        boolean created = directory.mkdir();
-        if (created) {
-            log.info("Директория успешно создана {}/{}", pathSave, order.getId());
-        } else {
-            log.info("Не удалось создать директорию{}/{}", pathSave, order.getId());
-        }
-        AtomicInteger num = new AtomicInteger();
+    public void saveFiles(Order order, List<MultipartFile> multipartFiles) {
         if (multipartFiles != null) {
+            AtomicInteger num = new AtomicInteger();
             multipartFiles.forEach(multipartFile -> {
-                        if (multipartFile.getOriginalFilename() == null) {
-                            num.getAndIncrement();
-                        }
-                        String fileName = pathSave + "/" + order.getId() + "/" + (multipartFile.getOriginalFilename() == null ? "update" + num : multipartFile.getOriginalFilename());
-                        try (FileOutputStream fileOutputStream = new FileOutputStream(fileName)) {
-                            fileOutputStream.write(multipartFile.getBytes());
-                            File file = new File(fileName);
-                            files.add(file);
-                        } catch (IOException e) {
-                            orderService.setStatus(order,OrderStatusType.ERROR_LOAD);
-                            log.error(e.getMessage(), e);
-
-                        }
-                    }
-            );
+                try {
+                    saveOrderFilePars(order.getUserNik(), order.getId(), (multipartFile.getOriginalFilename() == null ? "update" + num.incrementAndGet() : multipartFile.getOriginalFilename()), multipartFile.getResource());
+                } catch (ResourceNotFoundException e) {
+                    throw new RuntimeException(e);
+                }
+            });
         }
-        if(order.getStatus().equals(OrderStatusType.NEW.toString())) {
-            orderService.setStatus(order, OrderStatusType.LOAD);
-            scheduleService.addTaskPars(order, files);
-        }
-
-
-
-        return files;
+        orderService.setStatus(order, OrderStatusType.LOAD);
     }
+//        File directory = new File(pathSave + "/" + order.getId());
+//        boolean created = directory.mkdir();
+//        if (created) {
+//            log.info("Директория успешно создана {}/{}", pathSave, order.getId());
+//        } else {
+//            log.info("Не удалось создать директорию{}/{}", pathSave, order.getId());
+//        }
+//public void saveFiles(Order order){
+//        AtomicInteger num = new AtomicInteger();
+//        if (multipartFiles != null) {
+//            multipartFiles.forEach(multipartFile -> {
+//                        if (multipartFile.getOriginalFilename() == null) {
+//                            num.getAndIncrement();
+//                        }
+//                        String fileName = pathSave + "/" + order.getId() + "/" + (multipartFile.getOriginalFilename() == null ? "update" + num : multipartFile.getOriginalFilename());
+//                        try (FileOutputStream fileOutputStream = new FileOutputStream(fileName)) {
+//                            fileOutputStream.write(multipartFile.getBytes());
+//                            File file = new File(fileName);
+//                            files.add(file);
+//                        } catch (IOException e) {
+//                            orderService.setStatus(order,OrderStatusType.ERROR_LOAD);
+//                            log.error(e.getMessage(), e);
+//
+//                        }
+//                    }
+//            );
+//        }
+//        if(order.getStatus().equals(OrderStatusType.NEW.toString())) {
+//            orderService.setStatus(order, OrderStatusType.LOAD);
+//            scheduleService.addTaskPars(order, files);
+//        }
+//
+//
+//
+//        return files;
+//    }
 
 
     public void getOrderReport(String username, Long orderId, DeferredResult<ResponseEntity<byte[]>> deferredResult) {
@@ -94,10 +102,10 @@ public class FileService {
     public void setOrderService(OrderService orderService) {
         this.orderService = orderService;
     }
-    @Autowired
-    public void setScheduleService(ScheduleService scheduleService) {
-        this.scheduleService = scheduleService;
-    }
+//    @Autowired
+//    public void setScheduleService(ScheduleService scheduleService) {
+//        this.scheduleService = scheduleService;
+//    }
 
     @Autowired
     public void setFileServiceIntegration(FileServiceIntegration fileServiceIntegration) {
@@ -118,7 +126,16 @@ public class FileService {
         fileServiceIntegration.sendFiles(userNik, "order", Long.toString(id), "Для вас", fileExcel, outputStream);
     }
 
-    public void saveOrderFilePars(String userNik, Long id, String fileExcel, ByteArrayOutputStream outputStream) throws ResourceNotFoundException {
+    public void saveOrderFilePars(String userNik, Long id, String fileExcel, Resource outputStream) throws ResourceNotFoundException {
         fileServiceIntegration.sendFiles(userNik, "order", Long.toString(id), "pars", fileExcel, outputStream);
+    }
+
+    public List<FileDto> getFilePar(Order order) {
+        return fileServiceIntegration.getFileList("order",Long.toString(order.getId()), "pars");
+    }
+
+    public byte[] getFile(Long fileId) {
+        ResponseEntity<byte[]> responseEntity =fileServiceIntegration.getFile(List.of(fileId));
+        return responseEntity.getBody();
     }
 }
