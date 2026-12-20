@@ -64,13 +64,16 @@ public class DumpDeal {
             expenditureService.findAll(orderAccount).forEach(expenditure -> addMoveAndMinus(expenditure, orderAccount.getAccount(), mapDeal));
             List<String> revenueTypes = new ArrayList<>();
             revenueTypes.add(OperationType.COUPON_PAYMENT.toString());
-
+            revenueTypes.add(OperationType.COUPON_NKD.toString());
             revenueTypes.add(OperationType.BOND_FULL_CALL.toString());
             List<Bond> bondList = bondService.findAll(orderAccount, revenueTypes);
-            bondList.forEach(coupon -> addRevenue(orderAccount, AssetType.Bonds.getType().toString(), AssetType.Bonds.getType().toString(), getRevenueModel(coupon), amount, mapDeal));
+            bondList.forEach(coupon ->
+                    addRevenue(orderAccount, AssetType.Bonds.getType().toString(), AssetType.Bonds.getType().toString(), getRevenueModel(coupon), amount, mapDeal)
+
+            );
 
             List<String> expenditureTypes = new ArrayList<>();
-            expenditureTypes.add(OperationType.COUPON_NKD.toString());
+
             expenditureTypes.add(OperationType.COUPON_NKD_MINUS.toString());
             expenditureTypes.add(OperationType.BOND_CLOSED_LOT.toString());
 
@@ -113,7 +116,8 @@ public class DumpDeal {
     }
 
     private @NonNull RevenueModel addRevenue(OrderAccount orderAccount, String category, String companyName, RevenueModel revenueModel, AtomicReference<Double> amount, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
-        amount.set(amount.get() + (revenueModel.getQuantity() == null ? revenueModel.getAmount() : revenueModel.getQuantity() * revenueModel.getPrice()));
+        valuteService.updateCurrObject(revenueModel);
+        amount.set(amount.get() + revenueModel.getAmount());
         Map<String, Deal> dealList = mapDeal
                 .computeIfAbsent(orderAccount.getAccount(), s -> new LinkedHashMap<>())
                 .computeIfAbsent(category, k -> new LinkedHashMap<>());

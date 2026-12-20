@@ -90,7 +90,7 @@ public class ParserCSVService {
                 // TODO Правильное русское название
                 if (nextRecord[4].startsWith("Начисленные проценты за продажу ")
                         || nextRecord[4].startsWith("Sold Accrued Interest ")) {
-                    saveNKDMinusCoupon(orderAccount, nextRecord);
+                    saveNKDCoupon(orderAccount, nextRecord);
                 }
                 // TODO Правильное русское название
 
@@ -98,7 +98,7 @@ public class ParserCSVService {
                 // TODO Правильное русское название в двух местах
                 if (nextRecord[4].startsWith("Начисленные проценты за покупку ")
                         || nextRecord[4].startsWith("Purchase Accrued Interest ")) {
-                    saveNKDCoupon(orderAccount, nextRecord);
+                    saveNKDMinusCoupon(orderAccount, nextRecord);
                 }
             } else if (nextRecord[0].equals("Dividends")) {
                 if (nextRecord[1].equals("Header")
