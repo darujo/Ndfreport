@@ -4,13 +4,9 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.*;
 import ru.daru_jo.helper.ExcelHelper;
-import ru.daru_jo.model.Deal;
-import ru.daru_jo.model.ExpenditureModel;
-import ru.daru_jo.model.RevenueModel;
 import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.db.ValuteService;
@@ -40,7 +36,7 @@ public class DumpCoupon {
         this.valuteService = valuteService;
     }
 
-    private final Sort sort = Sort.by("orderAccount", "type", "date", "code");
+
 
     public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year) {
         Row row = sheet.createRow(0);
@@ -58,7 +54,7 @@ public class DumpCoupon {
             cellAccount.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, null));
             sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 11));
 
-            amount.set(amount.get() + dump(wb, sheet, rowNum, bondService.findAll(orderAccount, OperationType.COUPON_PAYMENT.toString(), sort).stream().map(coupon -> {
+            amount.set(amount.get() + dump(wb, sheet, rowNum, bondService.findAll(orderAccount, OperationType.COUPON_PAYMENT.toString()).stream().map(coupon -> {
                 CouponModel couponModel = new CouponModel(coupon);
                 valuteService.updateCurrObject(couponModel);
                 return couponModel;
@@ -146,50 +142,5 @@ public class DumpCoupon {
         return rowNum;
     }
 
-    public void addCoupon(List<OrderAccount> orderAccountList, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
-        orderAccountList.forEach(orderAccount -> {
-            Map<String, Deal> dealList = mapDeal
-                    .computeIfAbsent(orderAccount.getAccount(), s -> new LinkedHashMap<>())
-                    .computeIfAbsent(AssetType.Bonds.getType().toString(), s -> new LinkedHashMap<>());
-            List<String> revenueTypes = new ArrayList<>();
-            revenueTypes.add(OperationType.COUPON_PAYMENT.toString());
-            revenueTypes.add(OperationType.COUPON_NKD.toString());
-            revenueTypes.add(OperationType.BOND_FULL_CALL.toString());
-            bondService
-                    .findAll(orderAccount, revenueTypes, sort)
-                    .forEach(coupon -> {
-                        Deal deal = dealList.computeIfAbsent(coupon.getCode(), s -> new Deal(coupon.getCode(), new LinkedList<>()));
-                        RevenueModel revenueModel = getRevenueModel(coupon);
-                        deal.getRevenueList().add(revenueModel);
 
-                    });
-            List<String> expenditureTypes = new ArrayList<>();
-            expenditureTypes.add(OperationType.COUPON_NKD_MINUS.toString());
-            expenditureTypes.add(OperationType.BOND_CLOSED_LOT.toString());
-
-            bondService
-                    .findAll(orderAccount, expenditureTypes, sort)
-                    .forEach(couponNKDMinus -> {
-                        Deal deal = dealList.computeIfAbsent(couponNKDMinus.getCode(), s -> new Deal(couponNKDMinus.getCode(), new LinkedList<>()));
-                        ExpenditureModel expenditureModel = getExpenditureModel(couponNKDMinus);
-                        if (deal.getRevenueList().isEmpty()) {
-                            deal.addExpenditureModelNotRevenue(expenditureModel);
-                        } else {
-                            deal.getRevenueList().get(0).getExpenditureModelList().add(expenditureModel);
-                        }
-                    });
-        });
-    }
-
-    private ExpenditureModel getExpenditureModel(Bond bond) {
-        AssetType assetType = AssetType.Bonds;
-        OperationType operation = OperationType.valueOf(bond.getType());
-        return new ExpenditureModel(operation, bond.getDate(), null, null, bond.getCurrency(), Integer.toString(assetType.getGeneralExpenses()), operation.getText(), bond.getAmount());
-    }
-
-    public RevenueModel getRevenueModel(Bond bond) {
-        AssetType assetType = AssetType.Bonds;
-        OperationType operation = OperationType.valueOf(bond.getType());
-        return new RevenueModel(operation, bond.getDate(), null, null, bond.getCurrency(), Integer.toString(assetType.getRevenueCode()), operation.getText(), bond.getAmount());
-    }
 }
