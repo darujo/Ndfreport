@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.helper.ExcelHelper;
 import ru.daru_jo.model.ExpensesModel;
+import ru.daru_jo.model.Move;
 import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.*;
 import ru.daru_jo.type.ColorImp;
@@ -34,7 +35,7 @@ public class DumpExpenses {
 
     private final Sort sort = Sort.by("orderAccount", "type", "date", "code");
     private static final String[] HEAD = new String[]{"Наименование", "Дата", "В валюте", "Валюта", "Курс", "В рублях"};
-    public double dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year) {
+    public double dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year, Move move) {
         Row row = sheet.createRow(0);
         IncomeService.addCell(
                 row,
@@ -47,7 +48,7 @@ public class DumpExpenses {
         AtomicInteger rowNum = new AtomicInteger(3);
         AtomicReference<Double> amount = new AtomicReference<>((double) 0);
         orderAccountList.forEach(orderAccount ->
-                amount.set(amount.get() + dump(wb, sheet, rowNum, orderAccount))
+                amount.set(amount.get() + dump(wb, sheet, rowNum, orderAccount,move ))
         );
 
         rowNum.incrementAndGet();
@@ -72,7 +73,7 @@ public class DumpExpenses {
         return amount.get();
     }
 
-    private double dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, OrderAccount orderAccount) {
+    private double dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, OrderAccount orderAccount, Move move) {
         Row row = sheet.createRow(rowNum.get());
         IncomeService.addCell(
                 row,
@@ -91,6 +92,16 @@ public class DumpExpenses {
                     valuteService.updateCurrObject(expensesModel);
                     amount.set(amount.get() + expensesModel.getAmount());
                     return expensesModel;
+                }).toList()
+        );
+        dump(
+                wb,
+                sheet,
+                rowNum,
+                move.workExpenses(orderAccount.getAccount()).stream().peek(expenses -> {
+
+                    valuteService.updateCurrObject(expenses);
+                    amount.set(amount.get() + expenses.getAmount());
                 }).toList()
         );
         return amount.get();

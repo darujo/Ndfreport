@@ -29,8 +29,8 @@ public class DumpDeal {
     private BondService bondService;
 //    private DumpCoupon dumpCoupon;
 
-    public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year, double amount) {
-        Move move = addMove(orderAccountList);
+    public void dump(Workbook wb, Sheet sheet, Move move, String year, double amount) {
+//        Move move = addMove(orderAccountList);
 //        dumpCoupon.addCoupon(orderAccountList, move.getMapDeal());
         Row row = sheet.createRow(0);
         Cell cell = row.createCell(0);
@@ -46,9 +46,10 @@ public class DumpDeal {
         dump(wb, sheet, move.getMapDeal()
                 , amount, move.getAmount()
         );
+        sheet.autoSizeColumn(17);
     }
 
-    private Move addMove(List<OrderAccount> orderAccountList) {
+    public Move addMove(List<OrderAccount> orderAccountList) {
         Map<String, Map<String, Map<String, Deal>>> mapDeal = new LinkedHashMap<>();
         AtomicReference<Double> amount = new AtomicReference<>(0d);
         AtomicInteger count = new AtomicInteger();
@@ -68,7 +69,7 @@ public class DumpDeal {
             revenueTypes.add(OperationType.BOND_FULL_CALL.toString());
             List<Bond> bondList = bondService.findAll(orderAccount, revenueTypes);
             bondList.forEach(coupon ->
-                    addRevenue(orderAccount, AssetType.Bonds.getType().toString(), AssetType.Bonds.getType().toString(), getRevenueModel(coupon), amount, mapDeal)
+                    addRevenue(orderAccount, AssetType.Bonds.getType().toString(), "Тикеры купонов", getRevenueModel(coupon), amount, mapDeal)
 
             );
 
@@ -134,7 +135,9 @@ public class DumpDeal {
     private void addMoveAndMinus(Movement movement, OperationType operationType, String account, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
 
         ExpenditureModel expenditureModel = getExpenditureModel(movement, operationType);
+
         if (expenditureModel != null) {
+            valuteService.updateCurrObject(expenditureModel);
             Map<String, Deal> dealList = mapDeal
                     .computeIfAbsent(account, s -> new LinkedHashMap<>())
                     .computeIfAbsent(movement.getCategory(), k -> new LinkedHashMap<>());
@@ -202,11 +205,8 @@ public class DumpDeal {
 
             dealMap.values().forEach(deal -> {
                 deal.getRevenueList().forEach(revenueModel -> {
-                    valuteService.updateCurrObject(revenueModel);
+//                    valuteService.updateCurrObject(revenueModel);
 
-                    revenueModel.getExpenditureModelList().forEach(expenditureModel ->
-
-                            valuteService.updateCurrObject(expenditureModel));
                     /*------ Общие расходы добавим в сделки ---------------*/
                     if (amountExpenses != 0) {
                         ExpenditureModel expenditureModel = new ExpenditureModel(OperationType.EXPENSES, Integer.toString(AssetType.Stocks.getGeneralExpenses()), amountRevenue * (revenueModel.getAmount() / amountExpenses));
@@ -215,8 +215,8 @@ public class DumpDeal {
                         );
                     }
                 });
-                deal.getExpenditureModelNotRevenueList().forEach(expenditureModel ->
-                        valuteService.updateCurrObject(expenditureModel));
+//                deal.getExpenditureModelNotRevenueList().forEach(expenditureModel ->
+//                        valuteService.updateCurrObject(expenditureModel));
             });
             dump(wb, sheet, resultRow, dealMap.values().stream().toList());
             createResult(wb, sheet, resultRow.getRow(), 0, "Доход по операциям с " + categoryName, resultRow.getRevenueAmount(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9)));
@@ -297,7 +297,8 @@ public class DumpDeal {
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 9, 17));
 
         deal.getRevenueList().forEach(revenueModel -> dump(wb, sheet, resultRow, revenueModel, revenueModel.getExpenditureModelList(), rowNum));
-        dump(wb, sheet, resultRow, null, deal.getExpenditureModelNotRevenueList(), rowNum);
+// Выгрузка без пары
+        //        dump(wb, sheet, resultRow, null, deal.getExpenditureModelNotRevenueList(), rowNum);
         resultRow.setRow(rowNum.incrementAndGet());
     }
 

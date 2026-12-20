@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.helper.ExcelHelper;
+import ru.daru_jo.model.Move;
 import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.export.*;
 
@@ -39,9 +40,9 @@ public class IncomeService {
         sheet = ExcelHelper.createNewList(wb, "Проценты",true);
         dumpPercent.dump(wb, sheet, orderAccountList, year);
         sheet = ExcelHelper.createNewList(wb, "Общие расходы",true);
-
-        double amount = dumpExpenses.dump(wb, sheet, orderAccountList, year);
-        dumpDeal.dump(wb, sheetDeal, orderAccountList, year, amount);
+        Move move = dumpDeal.addMove(orderAccountList);
+        double amount = dumpExpenses.dump(wb, sheet, orderAccountList, year, move);
+        dumpDeal.dump(wb, sheetDeal, move, year, amount);
         dumpFinance.dump(wb, sheetFinance, year);
         dumpTax.dump(wb, sheetTax, year);
         FinanceResultService.delCode();
@@ -91,7 +92,7 @@ public class IncomeService {
 //        }
 
         cell.setCellStyle(style);
-        cell.setCellValue(amount);
+        cell.setCellValue( (double) Math.round(amount * 100) / 100);
 
     }
 

@@ -19,9 +19,15 @@ public class ExpensesModel implements CurrencyModel {
     private Double course;
     @Setter
     private Double amount;
-    public ExpensesModel(Expenses expenses){
-        this(expenses.getCode(),expenses.getDate(),expenses.getAmount(),expenses.getCurrency(),"");
+
+    public ExpensesModel(Expenses expenses) {
+        this(expenses.getCode(), expenses.getDate(), expenses.getAmount(), expenses.getCurrency(), "");
     }
+
+    public ExpensesModel(String name, ExpenditureModel expenses) {
+        this(name, expenses.getTimestamp(), expenses.getAmountInCur(), expenses.getCurrencyName(), "");
+    }
+
     public ExpensesModel(String code, Timestamp timestamp, Double amountInCur, String currencyName, String typeOfCode) {
         this.description = code;
         Timestamp = timestamp;
