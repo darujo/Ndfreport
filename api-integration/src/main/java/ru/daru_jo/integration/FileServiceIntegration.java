@@ -68,7 +68,7 @@ public class FileServiceIntegration extends ServiceIntegration {
                     .collectList()
                     .block();
         } catch (RuntimeException ex) {
-            throw new ResourceNotFoundException("(api-pay) не доступен подождите или обратитесь к администратору " + ex.getMessage());
+            throw new ResourceNotFoundException("(api-file) не доступен подождите или обратитесь к администратору " + ex.getMessage());
         }
     }
 

@@ -1,23 +1,24 @@
-let updateApp = angular.module('ndflService', []);
+ // let updateApp = ;
+//
+// // DIRECTIVE - FILE MODEL
+// updateApp.directive('fileModel', ['$parse', function ($parse) {
+//     return {
+//         restrict: 'A',
+//         link: function (scope, element, attrs) {
+//             let model = $parse(attrs.fileModel);
+//             let modelSetter = model.assign;
+//             console.log(element[0])
+//             element.bind('change', function () {
+//                 scope.$apply(function () {
+//                     modelSetter(scope, element[0].files);
+//                 });
+//             });
+//         }
+//     };
+// }]);
 
-// DIRECTIVE - FILE MODEL
-updateApp.directive('fileModel', ['$parse', function ($parse) {
-    return {
-        restrict: 'A',
-        link: function (scope, element, attrs) {
-            let model = $parse(attrs.fileModel);
-            let modelSetter = model.assign;
-            console.log(element[0])
-            element.bind('change', function () {
-                scope.$apply(function () {
-                    modelSetter(scope, element[0].files);
-                });
-            });
-        }
-    };
-}]);
-
-updateApp.controller('orderAddController', function ($scope, $http, $location) {
+ angular.module('ndflService').controller('orderAddController', function ($scope, $http, $location)
+    {
         const constPatchOrder = window.location.origin + '/order-service/order';
         $scope.FormFile = {
             // desc: "",
@@ -92,39 +93,30 @@ updateApp.controller('orderAddController', function ($scope, $http, $location) {
                         console.log(response);
 
                         console.log(response.data.message)
-                        if ($location.checkAuthorized(response)) {
-                            console.log(1)
-                            if (response.data.message === undefined) {
-                                alert(response.data);
-                            } else {
-                                alert(response.data.message);
-                            }
-                        } else {
-                            console.log(2)
-                            alert(response.data);
-                        }
+                        $location.checkAuthorized(response,true);
+
                     });
             } else {
                 alert("Подождите отправляется предыдущее обновление")
             }
 
         }
-        let getService = function () {
-            console.log("edit");
-            $http.get(constPatchOrder + "/services")
-                .then(function (response) {
-                    $scope.UpdateTypes = response.data;
-                    console.log($scope.UpdateTypes);
-
-
-                }, function errorCallback(response) {
-                    console.log(response)
-                    if ($location.checkAuthorized(response)) {
-                        //     alert(response.data.message);
-                    }
-                });
-        };
-        getService();
+        // let getService = function () {
+        //     console.log("edit");
+        //     $http.get(constPatchOrder + "/services")
+        //         .then(function (response) {
+        //             $scope.UpdateTypes = response.data;
+        //             console.log($scope.UpdateTypes);
+        //
+        //
+        //         }, function errorCallback(response) {
+        //             console.log(response)
+        //             if ($location.checkAuthorized(response)) {
+        //                 //     alert(response.data.message);
+        //             }
+        //         });
+        // };
+        // getService();
         console.log("$scope.FormFile.type", $scope.FormFile.type, $scope.FormFile.type === "null");
         $scope.backOrder = function () {
             $location.path('/order');

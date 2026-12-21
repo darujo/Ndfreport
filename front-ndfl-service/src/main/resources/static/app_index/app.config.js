@@ -1,3 +1,6 @@
+// let updateApp = angular.module('ndflService', []);
+//
+
 angular.module('ndflService').config(["$ocLazyLoadProvider", function ($ocLazyLoadProvider) {
     let ver = "1.2"
     $ocLazyLoadProvider.config({
@@ -36,6 +39,9 @@ angular.module('ndflService').config(["$ocLazyLoadProvider", function ($ocLazyLo
         }, {
             name: 'order_add', // module
             files: ['order/order_add.js?ver=' + ver]
+        }, {
+            name: 'order_edit', // module
+            files: ['order/order_edit.js?ver=' + ver]
         }
         ]
     });

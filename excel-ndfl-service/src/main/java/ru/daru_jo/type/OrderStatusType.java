@@ -1,9 +1,10 @@
 package ru.daru_jo.type;
 
 import lombok.Getter;
+import ru.darujo.type.TypeEnum;
 
 @Getter
-public enum OrderStatusType {
+public enum OrderStatusType implements TypeEnum {
     NEW("Новый"),
     LOAD("Разбор загруженных файлов"),
     ERROR_LOAD("Ошибка разбора файла"),

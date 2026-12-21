@@ -42,7 +42,7 @@ public class FileService {
                 try {
                     saveOrderFilePars(order.getUserNik(), order.getId(), (multipartFile.getOriginalFilename() == null ? "update" + num.incrementAndGet() : multipartFile.getOriginalFilename()), multipartFile.getResource());
                 } catch (ResourceNotFoundException e) {
-                    throw new RuntimeException(e);
+                    throw new ResourceNotFoundRunTime(e.getMessage());
                 }
             });
         }
