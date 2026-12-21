@@ -19,13 +19,13 @@ public class RevenueModel extends MovementModel {
     }
     public void addExpenditureAndMinus(ExpenditureModel  expenditureModel)
     {
-        if (getQuantityDistributed() != null && getQuantityDistributed() > 0 ){
+        if (getQuantityDistributed() == null || getQuantityDistributed() > 0 ){
             if( expenditureModel.getQuantity() != null) {
                 Double quantity = useQuantity(expenditureModel.getQuantity());
                 expenditureModel.useQuantity(quantity);
                 if (expenditureModel.getQuantityDistributed() > 0){
                     if(expenditureModel.getPrice()== null){
-                        log.error("Цена пустая", Thread.currentThread());
+                        log.error("Цена пустая");
                     }
                     expenditureModel = new ExpenditureModel(expenditureModel.getOperationType(),
                             expenditureModel.getTimestamp(),

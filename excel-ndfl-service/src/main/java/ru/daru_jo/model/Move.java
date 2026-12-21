@@ -30,7 +30,7 @@ public class Move {
                                         .getExpenditureModelNotRevenueList()
                                         .forEach(
                                                 expenditureModel ->
-                                                        list.add(new ExpensesModel(category + " " + company,expenditureModel))));
+                                                        list.add(new ExpensesModel(expenditureModel.getOperationType().getText() + " " + company,expenditureModel))));
 
             });
         }

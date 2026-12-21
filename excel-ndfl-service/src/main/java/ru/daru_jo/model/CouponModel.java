@@ -45,17 +45,17 @@ public class CouponModel implements CurrencyModel, Movement {
 
     @Override
     public String getCompanyName() {
-        return "Тикеры купонов";
+        return code;
     }
 
     @Override
     public Double getPrice() {
-        return amountInCur;
+        return null;
     }
 
     @Override
     public Double getQuantity() {
-        return 1.0;
+        return null;
     }
 
     @Override

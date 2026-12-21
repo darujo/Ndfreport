@@ -16,4 +16,7 @@ public interface Movement {
     String getCurrencyName();
 
     Double getCommission();
+    default Double getAmountInCur(){
+        return null;
+    }
 }

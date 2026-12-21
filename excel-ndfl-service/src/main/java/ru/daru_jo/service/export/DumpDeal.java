@@ -69,7 +69,7 @@ public class DumpDeal {
             revenueTypes.add(OperationType.BOND_FULL_CALL.toString());
             List<Bond> bondList = bondService.findAll(orderAccount, revenueTypes);
             bondList.forEach(coupon ->
-                    addRevenue(orderAccount, AssetType.Bonds.getType().toString(), "Тикеры купонов", getRevenueModel(coupon), amount, mapDeal)
+                    addRevenue(orderAccount, AssetType.Bonds.getType().toString(), coupon.getCode(), getRevenueModel(coupon), amount, mapDeal)
 
             );
 
@@ -143,21 +143,21 @@ public class DumpDeal {
                     .computeIfAbsent(movement.getCategory(), k -> new LinkedHashMap<>());
             Deal deal = dealList.computeIfAbsent(movement.getCompanyName(), k -> new Deal(movement.getCompanyName(), new LinkedList<>()));
             for (RevenueModel revenueModel : deal.getRevenueList()) {
-                if (revenueModel.getQuantityDistributed() != null && revenueModel.getQuantityDistributed() > 0 && revenueModel.getTimestamp().before(expenditureModel.getTimestamp())) {
+                if (revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0 && revenueModel.getTimestamp().before(expenditureModel.getTimestamp())) {
                     Double quantityDistributed = expenditureModel.getQuantityDistributed();
                     revenueModel.addExpenditureAndMinus(expenditureModel);
-                    if (quantityDistributed > expenditureModel.getQuantityDistributed()) {
+                    if (quantityDistributed!= null && quantityDistributed > expenditureModel.getQuantityDistributed()) {
                         ExpenditureModel commissionModel = getExpenditureModel(movement, OperationType.COMMISSION_BUY, (quantityDistributed - expenditureModel.getQuantityDistributed()) / expenditureModel.getQuantity());
 
                         revenueModel.addExpenditure(commissionModel);
 
                     }
                 }
-                if (expenditureModel.getQuantityDistributed().equals(0d)) {
+                if (expenditureModel.getQuantityDistributed() != null && expenditureModel.getQuantityDistributed().equals(0d)) {
                     break;
                 }
             }
-            if (expenditureModel.getQuantityDistributed() > 0) {
+            if (expenditureModel.getQuantityDistributed() != null && expenditureModel.getQuantityDistributed() > 0) {
                 deal.addExpenditureModelNotRevenue(expenditureModel);
             }
         }
@@ -215,8 +215,8 @@ public class DumpDeal {
                         );
                     }
                 });
-//                deal.getExpenditureModelNotRevenueList().forEach(expenditureModel ->
-//                        valuteService.updateCurrObject(expenditureModel));
+                deal.getExpenditureModelNotRevenueList().forEach(expenditureModel ->
+                        valuteService.updateCurrObject(expenditureModel));
             });
             dump(wb, sheet, resultRow, dealMap.values().stream().toList());
             createResult(wb, sheet, resultRow.getRow(), 0, "Доход по операциям с " + categoryName, resultRow.getRevenueAmount(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9)));
@@ -244,11 +244,11 @@ public class DumpDeal {
         } else if (operationType.equals(OperationType.COMMISSION_BUY) && movement.getCommission() != null) {
             expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionBuy()), operationType.getText(), movement.getCommission() * ratio);
         } else if (operationType.equals(OperationType.COUPON_NKD_MINUS)) {
-            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), null);
+            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), movement.getAmountInCur() != null ? -1 * movement.getAmountInCur() : null);
         } else if (operationType.equals(OperationType.COUPON_NKD)) {
-            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), null);
+            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), movement.getAmountInCur());
         } else if (operationType.equals(OperationType.BOND_CLOSED_LOT)) {
-            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), null);
+            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), movement.getAmountInCur());
         } else {
             log.warn("Нет обработчика {}", operationType);
             return null;
@@ -276,6 +276,11 @@ public class DumpDeal {
     }
 
     private static void dump(Workbook wb, Sheet sheet, ResultRow resultRow, Deal deal) {
+        /// если нет прибыли, то и шапка не нужна, а раздел есть так как может быть расход без дохода
+        /// расход без дохода отобразится в общих расходах
+        if(deal.getRevenueList().isEmpty()){
+            return;
+        }
         AtomicInteger rowNum = new AtomicInteger(resultRow.getRow());
         Row row = sheet.createRow(rowNum.get());
         Cell cell = row.createCell(0);
