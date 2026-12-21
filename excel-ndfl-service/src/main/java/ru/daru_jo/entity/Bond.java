@@ -35,7 +35,7 @@ public class Bond {
 
     public Bond(Long id, String code, Timestamp date, Double amount, String currency, OrderAccount orderAccount, String type) {
         this.id = id;
-        this.code = code;
+        this.code = code.trim();
         this.date = date;
         this.amount = amount;
         this.currency = currency;

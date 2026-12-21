@@ -62,6 +62,9 @@ public class MovementModel implements CurrencyModel {
     }
 
     public Double useQuantity(Double quantity){
+        if(quantityDistributed == null){
+            return 0d;
+        }
         if (quantityDistributed >= quantity){
             quantityDistributed = quantityDistributed - quantity;
             quantity = 0d;

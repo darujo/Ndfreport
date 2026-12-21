@@ -1,5 +1,6 @@
 package ru.daru_jo.service.db;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -45,5 +46,14 @@ public class BondService {
 
     public void delete(OrderAccount orderAccount){
         bondRepository.deleteBondByOrderAccount(orderAccount);
+    }
+    // todo убрать вследующий раз
+    @PostConstruct
+    private void init(){
+        bondRepository.findAll().forEach(bond -> {
+            bond.setCode(bond.getCode().trim());
+            bondRepository.save(bond);
+
+        });
     }
 }
