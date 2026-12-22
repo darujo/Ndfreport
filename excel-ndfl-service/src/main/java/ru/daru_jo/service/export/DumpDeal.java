@@ -27,11 +27,8 @@ public class DumpDeal {
     private ExpenditureService expenditureService;
     private ValuteService valuteService;
     private BondService bondService;
-//    private DumpCoupon dumpCoupon;
 
     public void dump(Workbook wb, Sheet sheet, Move move, String year, double amount) {
-//        Move move = addMove(orderAccountList);
-//        dumpCoupon.addCoupon(orderAccountList, move.getMapDeal());
         Row row = sheet.createRow(0);
         Cell cell = row.createCell(0);
         cell.setCellValue(String.format("Раздел 1. Доходы от операций с ценными бумагами и иными финансовыми инструментами за период 01.01.%s - 31.12.%s ", year, year));
@@ -56,13 +53,10 @@ public class DumpDeal {
         orderAccountList.forEach(orderAccount -> {
             List<Revenue> revenueList = revenueService.findAll(orderAccount);
             count.set(count.get() + revenueList.size());
-            revenueList.forEach(revenue -> {
+            List<RevenueLink> revenueLinkList = revenueList.stream().map(revenue ->
 
-                RevenueModel revenueModel = addRevenue(orderAccount, revenue, amount, mapDeal);
-                addMove(revenue, revenueModel, OperationType.COMMISSION_SALE);
-
-            });
-            expenditureService.findAll(orderAccount).forEach(expenditure -> addMoveAndMinus(expenditure, orderAccount.getAccount(), mapDeal));
+                    new RevenueLink(revenue, addRevenue(orderAccount, revenue, amount, mapDeal))
+            ).toList();
             List<String> revenueTypes = new ArrayList<>();
             revenueTypes.add(OperationType.COUPON_PAYMENT.toString());
             revenueTypes.add(OperationType.COUPON_NKD.toString());
@@ -72,6 +66,7 @@ public class DumpDeal {
                     addRevenue(orderAccount, AssetType.Bonds.getType().toString(), coupon.getCode(), getRevenueModel(coupon), amount, mapDeal)
 
             );
+            expenditureService.findAll(orderAccount).forEach(expenditure -> addMoveAndMinus(expenditure, orderAccount.getAccount(), mapDeal));
 
             List<String> expenditureTypes = new ArrayList<>();
 
@@ -84,6 +79,8 @@ public class DumpDeal {
                 addMoveAndMinus(expenditureModel, OperationType.valueOf(couponNKDMinus.getType()), orderAccount.getAccount(), mapDeal);
 
             });
+            revenueLinkList.forEach(revenueLink -> addMove(revenueLink.revenue(), revenueLink.revenueModel(), OperationType.COMMISSION_SALE));
+
 //            percentService.findAll(orderAccount, null, false).forEach(percent ->{
 //                PercentModel model = new PercentModel(percent);
 //                model.setAmountInCur(-1 * model.getAmountInCur());
@@ -92,15 +89,6 @@ public class DumpDeal {
         });
         return new Move(mapDeal, amount.get());
     }
-
-//    public void addCoupon(List<OrderAccount> orderAccountList, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
-//        orderAccountList.forEach(orderAccount -> {
-//            Map<String, Deal> dealList = mapDeal
-//                    .computeIfAbsent(orderAccount.getAccount(), s -> new LinkedHashMap<>())
-//                    .computeIfAbsent(AssetType.Bonds.getType().toString(), s -> new LinkedHashMap<>());
-//
-//        });
-//    }
 
     private CouponModel getExpenditureModel(Bond bond) {
         return new CouponModel(bond);
@@ -143,13 +131,15 @@ public class DumpDeal {
                     .computeIfAbsent(movement.getCategory(), k -> new LinkedHashMap<>());
             Deal deal = dealList.computeIfAbsent(movement.getCompanyName(), k -> new Deal(movement.getCompanyName(), new LinkedList<>()));
             for (RevenueModel revenueModel : deal.getRevenueList()) {
-                if (revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0 && revenueModel.getTimestamp().before(expenditureModel.getTimestamp())) {
+                if (revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0 && (revenueModel.getTimestamp().compareTo(expenditureModel.getTimestamp()) >= 0)) {
                     Double quantityDistributed = expenditureModel.getQuantityDistributed();
-                    revenueModel.addExpenditureAndMinus(expenditureModel);
+                    addExpenditureAndMinus(revenueModel, expenditureModel);
                     if (quantityDistributed != null && quantityDistributed > expenditureModel.getQuantityDistributed()) {
                         ExpenditureModel commissionModel = getExpenditureModel(movement, OperationType.COMMISSION_BUY, (quantityDistributed - expenditureModel.getQuantityDistributed()) / expenditureModel.getQuantity());
-
-                        revenueModel.addExpenditure(commissionModel);
+                        if(commissionModel != null) {
+                            valuteService.updateCurrObject(commissionModel);
+                            revenueModel.addExpenditure(commissionModel);
+                        }
 
                     }
                 }
@@ -166,10 +156,39 @@ public class DumpDeal {
         }
     }
 
+    public void addExpenditureAndMinus(RevenueModel revenueModel, ExpenditureModel expenditureModel) {
+        if (revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0) {
+            ExpenditureModel expenditureModelAdd = expenditureModel;
+            if (expenditureModel.getQuantity() != null) {
+                Double quantity = revenueModel.useQuantity(expenditureModel.getQuantity());
+                expenditureModel.useQuantity(quantity);
+                if (expenditureModel.getQuantityDistributed() > 0) {
+                    if (expenditureModel.getPrice() == null) {
+                        log.error("Цена пустая");
+                    }
+                    expenditureModelAdd = new ExpenditureModel(expenditureModel.getOperationType(),
+                            expenditureModel.getTimestamp(),
+                            expenditureModel.getPrice(),
+                            expenditureModel.getQuantity()
+//                                    - expenditureModel.getQuantityDistributed()
+                            ,
+                            expenditureModel.getCurrencyName(),
+                            expenditureModel.getCode(),
+                            expenditureModel.getTypeOf(),
+                            null);
+                    expenditureModel.useQuantity(expenditureModelAdd.getQuantity());
+                    valuteService.updateCurrObject(expenditureModelAdd);
+                }
+            }
+            revenueModel.getExpenditureModelList().add(expenditureModelAdd);
+        }
+
+    }
+
     private void addMove(Movement movement, RevenueModel revenueModel, OperationType operationType) {
         ExpenditureModel expenditureModel = getExpenditureModel(movement, operationType);
         if (expenditureModel != null) {
-
+            valuteService.updateCurrObject(expenditureModel);
             revenueModel.addExpenditure(expenditureModel);
         }
     }
@@ -212,7 +231,7 @@ public class DumpDeal {
 
                     /*------ Общие расходы добавим в сделки ---------------*/
                     if (amountExpenses != 0) {
-                        ExpenditureModel expenditureModel = new ExpenditureModel(OperationType.EXPENSES, Integer.toString(AssetType.Stocks.getGeneralExpenses()), amountRevenue * (revenueModel.getAmount() / amountExpenses));
+                        ExpenditureModel expenditureModel = new ExpenditureModel(OperationType.EXPENSES, Integer.toString(AssetType.Stocks.getGeneralExpenses()), -1 * amountRevenue * (revenueModel.getAmount() / amountExpenses));
                         revenueModel.getExpenditureModelList().add(
                                 expenditureModel
                         );
@@ -257,10 +276,6 @@ public class DumpDeal {
             return null;
 
         }
-//        if (expenditureModel != null) {
-//            valuteService.updateCurrObject(expenditureModel);
-//
-//        }
         return expenditureModel;
     }
 
@@ -279,7 +294,7 @@ public class DumpDeal {
     }
 
     private static void dump(Workbook wb, Sheet sheet, ResultRow resultRow, Deal deal) {
-        /// если нет прибыли, то и шапка не нужна, а раздел есть так как может быть расход без дохода
+        /// Если нет прибыли, то и шапка не нужна, а раздел есть так как может быть расход без дохода
         /// расход без дохода отобразится в общих расходах
         if (deal.getRevenueList().isEmpty()) {
             return;
@@ -416,8 +431,4 @@ public class DumpDeal {
         this.bondService = bondService;
     }
 
-//    @Autowired
-//    public void setDumpCoupon(DumpCoupon dumpCoupon) {
-//        this.dumpCoupon = dumpCoupon;
-//    }
 }
