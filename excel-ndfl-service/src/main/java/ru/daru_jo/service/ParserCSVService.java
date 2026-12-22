@@ -13,6 +13,7 @@ import ru.daru_jo.type.OperationType;
 import java.io.Reader;
 import java.sql.Timestamp;
 import java.util.Arrays;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -423,7 +424,9 @@ public class ParserCSVService {
                     AssetType.valueOf(record[3]).getType().toString(),
                     record[3],
                     record[4],
-                    record[5],
+                    Arrays.stream(record[5].split(" ", -1))
+                    .limit(3)
+                    .collect(Collectors.joining(" ")),
                     getDateForDateTime(record[6]),
                     -1 * parsDouble(record[8].replace(",", "")),
                     parsDouble(record[9]),
