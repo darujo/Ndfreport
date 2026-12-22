@@ -146,18 +146,21 @@ public class DumpDeal {
                 if (revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0 && revenueModel.getTimestamp().before(expenditureModel.getTimestamp())) {
                     Double quantityDistributed = expenditureModel.getQuantityDistributed();
                     revenueModel.addExpenditureAndMinus(expenditureModel);
-                    if (quantityDistributed!= null && quantityDistributed > expenditureModel.getQuantityDistributed()) {
+                    if (quantityDistributed != null && quantityDistributed > expenditureModel.getQuantityDistributed()) {
                         ExpenditureModel commissionModel = getExpenditureModel(movement, OperationType.COMMISSION_BUY, (quantityDistributed - expenditureModel.getQuantityDistributed()) / expenditureModel.getQuantity());
 
                         revenueModel.addExpenditure(commissionModel);
 
                     }
                 }
-                if (expenditureModel.getQuantityDistributed() != null && expenditureModel.getQuantityDistributed().equals(0d)) {
+                if (expenditureModel.getQuantityDistributed() == null || expenditureModel.getQuantityDistributed().equals(0d)) {
+                    expenditureModel = null;
                     break;
                 }
+
+
             }
-            if (expenditureModel.getQuantityDistributed() != null && expenditureModel.getQuantityDistributed() > 0) {
+            if (expenditureModel != null) {
                 deal.addExpenditureModelNotRevenue(expenditureModel);
             }
         }
@@ -278,7 +281,7 @@ public class DumpDeal {
     private static void dump(Workbook wb, Sheet sheet, ResultRow resultRow, Deal deal) {
         /// если нет прибыли, то и шапка не нужна, а раздел есть так как может быть расход без дохода
         /// расход без дохода отобразится в общих расходах
-        if(deal.getRevenueList().isEmpty()){
+        if (deal.getRevenueList().isEmpty()) {
             return;
         }
         AtomicInteger rowNum = new AtomicInteger(resultRow.getRow());
