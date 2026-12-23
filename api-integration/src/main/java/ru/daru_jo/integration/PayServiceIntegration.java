@@ -67,7 +67,7 @@ public class PayServiceIntegration extends ServiceIntegration {
                     .onStatus(httpStatus -> httpStatus.value() == HttpStatus.NOT_FOUND.value(),
                             cR -> getMessage(cR, "Что-то пошло не так не удалось получить платеж"))
                     .bodyToMono(PayDTO.class)
-                    .doOnError(throwable -> log.error(throwable.getMessage(),throwable))
+                    .doOnError(throwable -> log.error(throwable.getMessage()))
                     .block();
         } catch (RuntimeException ex) {
 //            log.error(uri, ex);

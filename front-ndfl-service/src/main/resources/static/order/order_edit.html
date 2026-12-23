@@ -1,18 +1,35 @@
 <div id="UserList" class="head_text_elem">
-    <p>Изменение почты</p>
-    <label for="Email" class="form_label">Почта:</label>
-    <input class="vvod80mar10" type="email" id="Email" step="any"
-           ng-model="User.email" placeholder="Введите новую почту"/>
-    <label for="UpdateStatus">Статус</label>
-    <select class="vvod40 mar5" name="UpdateStatus" id="UpdateStatus" ng-model="FormFile.type">
+    <form ng-submit="sendOrder()">
+        <!--    <p>Изменение почты</p>-->
+        <!--    <label for="Email" class="form_label">Почта:</label>-->
+        <!--    <input class="vvod80mar10" type="email" id="Email" step="any"-->
+        <!--           ng-model="User.email" placeholder="Введите новую почту"/>-->
+        <label for="OrderStatus">Статус</label>
+        <select class="vvod40 mar5" name="OrderStatus" id="OrderStatus" ng-model="Order.status">
 
-        <option ng-repeat="type in StatusList" ng-value="type.code" value="type.code">
-            {{type.value}}
-        </option>
-        <option ng-value=null value="">Все</option>
-    </select>
-    <div class="horiz">
-        <button type="button" ng-click="changEmail()" class="button" id="ButtonSaveDown">Сохранить</button>
-        <button type="button" ng-click="back()" class="button">Вернуться к списку</button>
-    </div>
+            <option ng-repeat="type in StatusList" ng-value="type.code" value="type.code">
+                {{type.value}}
+            </option>
+            <option ng-value=null value="">Все</option>
+        </select>
+        <div class="horiz">
+            <label for="file1">Выберите файл:</label>
+
+            <div class="block-list">
+                <input type="file"
+                       id="file1"
+                       class="file-input"
+                       multiple="multiple"
+                       accept=".csv"
+                       required
+                       file-model="FormFile.files"/>
+
+            </div>
+
+        </div>
+        <div class="horiz">
+            <button type="button" ng-click="submit" class="button" id="ButtonSaveDown">Сохранить</button>
+            <button type="button" ng-click="back()" class="button">Вернуться к списку</button>
+        </div>
+    </form>
 </div>
