@@ -10,7 +10,9 @@ import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.repository.BondRepository;
 import ru.daru_jo.specifications.Specifications;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class BondService {
@@ -51,7 +53,9 @@ public class BondService {
     @PostConstruct
     private void init(){
         bondRepository.findAll().forEach(bond -> {
-            bond.setCode(bond.getCode().trim());
+            bond.setCode(Arrays.stream(bond.getCode().trim().split(" ", -1))
+                    .limit(4)
+                    .collect(Collectors.joining(" ")));
             bondRepository.save(bond);
 
         });
