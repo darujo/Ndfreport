@@ -26,8 +26,9 @@ public class ParserCSVService {
     private PercentService percentService;
     private ExpensesService expensesService;
     private OrderAccountService orderAccountService;
-    private final ThreadLocal <String> delimDouble = new ThreadLocal<>();
+    private final ThreadLocal<String> delimDouble = new ThreadLocal<>();
     ThreadLocal<Boolean> loadDividend = new ThreadLocal<>();
+
     @Transactional
     public int readDataLineByLine(OrderAccount orderAccount, Reader reader, String delimDouble) {
         loadDividend.set(false);
@@ -53,7 +54,6 @@ public class ParserCSVService {
         }
         return count;
     }
-
 
 
     private int parserLine(OrderAccount orderAccount, String[] nextRecord) {
@@ -84,22 +84,18 @@ public class ParserCSVService {
                     orderAccountService.save(orderAccount);
                 }
             } else if (nextRecord[0].equals("Проценты по облигациям: получено") || nextRecord[0].equals("Bond Interest Received")) {
-                if (nextRecord[4].startsWith("Купонный платеж облигации ")
-                        || nextRecord[4].startsWith("Bond Coupon Payment ")) {
+                if (checkOperationType(OperationType.COUPON_PAYMENT, nextRecord, 4)) {
                     saveCoupon(orderAccount, nextRecord);
                 }
-                // TODO Правильное русское название
-                if (nextRecord[4].startsWith("Начисленные проценты за продажу ")
-                        || nextRecord[4].startsWith("Sold Accrued Interest ")) {
-                    saveNKDCoupon(orderAccount, nextRecord);
+
+                if (checkOperationType(OperationType.COUPON_NKD, nextRecord, 4)) {
+                    saveNKDCoupon(orderAccount, nextRecord, OperationType.COUPON_NKD);
                 }
-                // TODO Правильное русское название
+
 
             } else if (nextRecord[0].equals("Выплаченные проценты по облигациям") || nextRecord[0].equals("Bond Interest Paid")) {
-                // TODO Правильное русское название в двух местах
-                if (nextRecord[4].startsWith("Начисленные проценты за покупку ")
-                        || nextRecord[4].startsWith("Purchase Accrued Interest ")) {
-                    saveNKDMinusCoupon(orderAccount, nextRecord);
+                if (checkOperationType(OperationType.COUPON_NKD_MINUS, nextRecord, 4)) {
+                    saveNKDCoupon(orderAccount, nextRecord, OperationType.COUPON_NKD_MINUS);
                 }
             } else if (nextRecord[0].equals("Dividends")) {
                 if (nextRecord[1].equals("Header")
@@ -108,7 +104,7 @@ public class ParserCSVService {
                         && nextRecord[4].equals("Description")
                         && nextRecord[5].equals("Amount")
                 ) {
-                    loadDividend.set( nextRecord.length < 7 || !nextRecord[6].equals("Code"));
+                    loadDividend.set(nextRecord.length < 7 || !nextRecord[6].equals("Code"));
                 } else if (loadDividend.get() && !nextRecord[4].isBlank()) {
                     saveDividend(orderAccount, nextRecord);
                 }
@@ -222,7 +218,7 @@ public class ParserCSVService {
                 && !record[1].startsWith("Header")
                 && !record[4].startsWith("Purchase Accrued Interest ")
                 && !record[4].startsWith("Bond Coupon Payment ")
-        ){
+        ) {
             Percent percent = new Percent(
                     null,
                     record[4],
@@ -363,41 +359,33 @@ public class ParserCSVService {
         printRecord(record);
     }
 
-    private void saveNKDCoupon(OrderAccount orderAccount, String[] record) {
-        String code = record[4].startsWith("Purchase Accrued Interest ")
-                ?
-                record[4].substring("Purchase Accrued Interest ".length())
-                :
-                // TODO Правильное русское название в двух местах
-                record[4].substring("Начисленные проценты за покупку ".length());
+    private void saveNKDCoupon(OrderAccount orderAccount, String[] record, OperationType operationType) {
         Bond bond = new Bond
                 (null,
-                        code,
+                        record[4],
                         getDateForDate(record[3]),
-                        parsDouble(record[5]), record[2], orderAccount, OperationType.COUPON_NKD.toString());
+                        parsDouble(record[5]),
+                        record[2],
+                        orderAccount,
+                        operationType.toString());
 
         bondService.save(bond);
         printRecord(record);
     }
 
-    private void saveNKDMinusCoupon(OrderAccount orderAccount, String[] record) {
-        String code = record[4].startsWith("Sold Accrued Interest")
-                ?
-                record[4].substring("Sold Accrued Interest ".length())
-                :
-                record[4].substring("Начисленные проценты за продажу ".length());
-        Bond coupon = new Bond
-                (null,
-                        code,
-                        getDateForDate(record[3]),
-                        parsDouble(record[5]),
-                        record[2],
-                        orderAccount,
-                        OperationType.COUPON_NKD_MINUS.toString());
-
-        bondService.save(coupon);
-        printRecord(record);
-    }
+//    private void saveNKDCoupon(OrderAccount orderAccount, String[] record, OperationType operationType) {
+//        Bond coupon = new Bond
+//                (null,
+//                        record[4],
+//                        getDateForDate(record[3]),
+//                        parsDouble(record[5]),
+//                        record[2],
+//                        orderAccount,
+//                        operationType.toString());
+//
+//        bondService.save(coupon);
+//        printRecord(record);
+//    }
 
     private String getCodeCoupon(String s) {
         return s.substring(s.indexOf("(") + 1, s.indexOf("-"));
@@ -425,8 +413,8 @@ public class ParserCSVService {
                     record[3],
                     record[4],
                     Arrays.stream(record[5].split(" ", -1))
-                    .limit(3)
-                    .collect(Collectors.joining(" ")),
+                            .limit(3)
+                            .collect(Collectors.joining(" ")),
                     getDateForDateTime(record[6]),
                     -1 * parsDouble(record[8].replace(",", "")),
                     parsDouble(record[9]),
@@ -478,9 +466,24 @@ public class ParserCSVService {
         log.warn(Arrays.toString(record));
 
     }
+
     private static void printRecord(String[] record) {
         log.info(Arrays.toString(record));
 
+    }
+
+    private boolean checkOperationType(OperationType operationType, String[] record, int item) {
+        if (operationType.getParsText() == null) {
+            return false;
+        }
+        for (String start : operationType.getParsText()) {
+            if (record[item].startsWith(start)) {
+                record[item] = record[item].substring(start.length());
+                return true;
+            }
+        }
+        return false;
+//        return operationType.getParsText().stream().anyMatch(text1 ->{ text ="dd",text::startsWith});
     }
 
     private Timestamp getDateForDateTime(String s) {
@@ -491,17 +494,19 @@ public class ParserCSVService {
         return Timestamp.valueOf(s + " 00:00:00");
     }
 
-    private Double parsDouble(String text){
+    private Double parsDouble(String text) {
         if (delimDouble.get().equals(".")) {
             return Double.parseDouble(text.replace(",", ""));
         } else {
-            return Double.parseDouble(text.replace(".", "").replace(delimDouble.get(),"."));
+            return Double.parseDouble(text.replace(".", "").replace(delimDouble.get(), "."));
         }
     }
+
     @Autowired
     public void setOrderAccountService(OrderAccountService orderAccountService) {
         this.orderAccountService = orderAccountService;
     }
+
     @Autowired
     public void setRevenueService(RevenueService revenueService) {
         this.revenueService = revenueService;
