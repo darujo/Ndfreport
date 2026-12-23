@@ -346,6 +346,9 @@ public class ParserCSVService {
 
     private void saveCoupon(OrderAccount orderAccount, String[] record) {
         String code = getCodeCoupon(record[4]);
+        code = Arrays.stream(code.split(" ", -1))
+                .limit(4)
+                .collect(Collectors.joining(" "));
         Bond coupon = new Bond
                 (null,
                         code,
