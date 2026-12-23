@@ -136,7 +136,7 @@ public class DumpDeal {
                     addExpenditureAndMinus(revenueModel, expenditureModel);
                     if (quantityDistributed != null && quantityDistributed > expenditureModel.getQuantityDistributed()) {
                         ExpenditureModel commissionModel = getExpenditureModel(movement, OperationType.COMMISSION_BUY, (quantityDistributed - expenditureModel.getQuantityDistributed()) / expenditureModel.getQuantity());
-                        if(commissionModel != null) {
+                        if (commissionModel != null) {
                             valuteService.updateCurrObject(commissionModel);
                             revenueModel.addExpenditure(commissionModel);
                         }
@@ -258,13 +258,18 @@ public class DumpDeal {
     }
 
     private ExpenditureModel getExpenditureModel(Movement movement, OperationType operationType, Double ratio) {
-        ExpenditureModel expenditureModel;
+        ExpenditureModel expenditureModel = null;
         if (operationType.equals(OperationType.BUY)) {
             expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), null);
-        } else if (operationType.equals(OperationType.COMMISSION_SALE) && movement.getCommission() != null) {
-            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionSale()), operationType.getText(), movement.getCommission() * ratio);
-        } else if (operationType.equals(OperationType.COMMISSION_BUY) && movement.getCommission() != null) {
-            expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionBuy()), operationType.getText(), movement.getCommission() * ratio);
+        } else if (operationType.equals(OperationType.COMMISSION_SALE)) {
+            if (movement.getCommission() != null) {
+                expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionSale()), operationType.getText(), movement.getCommission() * ratio);
+            }
+        } else if (operationType.equals(OperationType.COMMISSION_BUY)) {
+            if (movement.getCommission() != null) {
+                expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionBuy()), operationType.getText(), movement.getCommission() * ratio);
+            }
+
         } else if (operationType.equals(OperationType.COUPON_NKD_MINUS)) {
             expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), movement.getAmountInCur() != null ? -1 * movement.getAmountInCur() : null);
         } else if (operationType.equals(OperationType.COUPON_NKD)) {
@@ -272,8 +277,9 @@ public class DumpDeal {
         } else if (operationType.equals(OperationType.BOND_CLOSED_LOT)) {
             expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), movement.getAmountInCur());
         } else {
+
             log.warn("Нет обработчика {}", operationType);
-            return null;
+//            throw new RuntimeException(operationType.toString());
 
         }
         return expenditureModel;
