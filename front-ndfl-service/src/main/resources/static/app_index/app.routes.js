@@ -31,7 +31,7 @@ angular.module('ndflService').config(function ($routeProvider) {
         })
         .when('/order_edit', {
             templateUrl: 'order/order_edit.html',
-            controller: 'orderEditController',
+            controller: ['orderEditController','appSendController'],
             resolve: {
                 LazyLoadCtrl: ['$ocLazyLoad', function ($ocLazyLoad) {
                     return $ocLazyLoad.load('order_edit'); // Resolve promise and load before view

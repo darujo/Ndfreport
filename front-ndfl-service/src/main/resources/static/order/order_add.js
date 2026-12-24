@@ -1,4 +1,4 @@
- // let updateApp = ;
+// let updateApp = ;
 //
 // // DIRECTIVE - FILE MODEL
 // updateApp.directive('fileModel', ['$parse', function ($parse) {
@@ -17,8 +17,7 @@
 //     };
 // }]);
 
- angular.module('ndflService').controller('orderAddController', function ($scope, $http, $location)
-    {
+angular.module('ndflService').controller('orderAddController', function ($scope, $http, $location) {
         const constPatchOrder = window.location.origin + '/order-service/order';
         $scope.FormFile = {
             // desc: "",
@@ -35,7 +34,13 @@
         //     console.log(event)
         //     this.fileToUpload = event.item(0);
         // }
-
+        let resultOk = function () {
+            alert("Файлы загружены оплатите заказа и после получите отчет");
+            $scope.backOrder()
+        }
+        let processStatus = function (progressPercentage) {
+            $scope.uploadProgress = progressPercentage;
+        }
         $scope.sendMessage = function () {
             const formData = new FormData();
             // formData.append('file', $scope.uploadedFile);
@@ -47,58 +52,15 @@
             }
             // formData.append("delimDouble",$scope.FormFile.delimDouble)
             console.log("SendMessage");
-            if (!$scope.sendMessageForAll) {
-                $scope.sendMessageForAll = true;
-
-                $http.post(constPatchOrder, formData,
-                    {
-                        // url: constPatchUpdate,
-                        // method: "post",
-                        params: {
-                            delimDouble: $scope.FormFile.delimDouble
-                            // ,
-                            // type: $scope.FormFile.type
-                        },
-                        // data: formData,
-                        // reportProgress: true, // Без observe: 'events' не работает
-                        // observe: 'events', // без reportProgress: true только HttpEventType.Sent и HttpEventType.Response
-                        transformRequest: angular.identity,
-                        // блокирут преобразование ответа в объект, а мы этого не хотим
-                        // transformResponse: angular.identity,
-                        headers: {
-                            'Content-Type': undefined
-                        },
-                        uploadEventHandlers: {
-                            progress: function (event) {
-                                if (event.lengthComputable) {
-                                    console.log(event);
-                                    let progressPercentage = Math.round((event.loaded / event.total) * 100);
-                                    $scope.uploadProgress = progressPercentage;
-                                    console.log('Upload Progress: ' + progressPercentage + '%');
-                                }
-                            }
-                        }
-
-                        // , formData, config
-                    }
-                )
-                    .then(function (response) {
-                        console.log("Send Update")
-                        console.log(response);
-                        $scope.sendMessageForAll = false;
-                        alert("Файлы загружены оплатите заказа и после получите отчет");
-                        $scope.backOrder()
-                    }, function errorCallback(response) {
-                        $scope.sendMessageForAll = false;
-                        console.log(response);
-
-                        console.log(response.data.message)
-                        $location.checkAuthorized(response,true);
-
-                    });
-            } else {
-                alert("Подождите отправляется предыдущее обновление")
-            }
+            $location.sendFile(
+                constPatchOrder,
+                {delimDouble: $scope.FormFile.delimDouble},
+                formData,
+                resultOk,
+                $scope.sendMessageForAll,
+                processStatus,
+                true,
+                null)
 
         }
         // let getService = function () {
