@@ -1,6 +1,5 @@
 package ru.daru_jo.service.db;
 
-import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -10,9 +9,7 @@ import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.repository.BondRepository;
 import ru.daru_jo.specifications.Specifications;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class BondService {
@@ -49,15 +46,13 @@ public class BondService {
     public void delete(OrderAccount orderAccount){
         bondRepository.deleteBondByOrderAccount(orderAccount);
     }
-    // todo убрать вследующий раз
-    @PostConstruct
-    private void init(){
-        bondRepository.findAll().forEach(bond -> {
-            bond.setCode(Arrays.stream(bond.getCode().trim().split(" ", -1))
-                    .limit(4)
-                    .collect(Collectors.joining(" ")));
-            bondRepository.save(bond);
 
-        });
-    }
+//    @PostConstruct
+//    private void init(){
+//        bondRepository.findAll().forEach(bond -> {
+//            bond.setCode(bond.getCode().trim();
+//            bondRepository.save(bond);
+//
+//        });
+//    }
 }

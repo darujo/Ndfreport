@@ -12,8 +12,10 @@ import ru.daru_jo.type.OperationType;
 
 import java.io.Reader;
 import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -346,9 +348,7 @@ public class ParserCSVService {
 
     private void saveCoupon(OrderAccount orderAccount, String[] record) {
         String code = getCodeCoupon(record[4]);
-        code = Arrays.stream(code.split(" ", -1))
-                .limit(4)
-                .collect(Collectors.joining(" "));
+        code = getCodeBeforeDate(code);
         Bond coupon = new Bond
                 (null,
                         code,
@@ -415,9 +415,7 @@ public class ParserCSVService {
                     AssetType.valueOf(record[3]).getType().toString(),
                     record[3],
                     record[4],
-                    Arrays.stream(record[5].split(" ", -1))
-                            .limit(3)
-                            .collect(Collectors.joining(" ")),
+                    getCodeBeforeDate(record[5]),
                     getDateForDateTime(record[6]),
                     -1 * parsDouble(record[8].replace(",", "")),
                     parsDouble(record[9]),
@@ -496,7 +494,36 @@ public class ParserCSVService {
     private Timestamp getDateForDate(String s) {
         return Timestamp.valueOf(s + " 00:00:00");
     }
+    private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/dd/yy");
 
+    private String getCodeBeforeDate (String code){
+        String[] text = code.split(" ");
+        StringBuilder sb = new StringBuilder();
+        for(String date: text){
+            if(sb.isEmpty()){
+                sb.append(date);
+            } else{
+                sb.append(" ").append(date);
+            }
+            if (isValidDate(date)){
+                break;
+            }
+        }
+        return sb.toString();
+    }
+    // Для пользовательского формата
+    public static boolean isValidDate(String text) {
+        if (text == null) return false;
+
+//        formatter.withResolverStyle(ResolverStyle.STRICT); // строгая проверка
+        try {
+            LocalDate.parse(text, formatter);
+
+            return true;
+        } catch (DateTimeParseException e) {
+            return false;
+        }
+    }
     private Double parsDouble(String text) {
         if (delimDouble.get().equals(".")) {
             return Double.parseDouble(text.replace(",", ""));
