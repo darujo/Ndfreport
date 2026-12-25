@@ -11,9 +11,9 @@ import java.util.List;
 public class RevenueModel extends MovementModel {
     @Getter
     private final List<ExpenditureModel> expenditureModelList = new ArrayList<>();
-    public RevenueModel(OperationType operationType, Timestamp timestamp, Double price, Double quantity, String currencyName, String code, String typeOf) {
-        super(operationType, timestamp, price, quantity, currencyName, code, typeOf, null);
-    }
+//    public RevenueModel(OperationType operationType, Timestamp timestamp, Double price, Double quantity, String currencyName, String code, String typeOf) {
+//        super(operationType, timestamp, price, quantity, currencyName, code, typeOf, null);
+//    }
     public RevenueModel(OperationType operationType, Timestamp timestamp, Double price, Double quantity, String currencyName, String code, String typeOf, Double amountInCur) {
         super(operationType, timestamp, price, quantity, currencyName, code, typeOf, amountInCur);
     }
