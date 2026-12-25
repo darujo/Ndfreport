@@ -46,6 +46,14 @@ public class Order {
         this.delimDouble = delimDouble;
         this.status = status;
     }
+    public Order(Long id, String userNik,String delimDouble,String status) {
+        this.id = id;
+        this.userNik = userNik;
+        this.timestamp = new Timestamp(System.currentTimeMillis());
+        this.orderAccountList = new ArrayList<>();
+        this.delimDouble = delimDouble;
+        this.status = status;
+    }
 
     public void setStatus(OrderStatusType status) {
         this.status = status.toString();

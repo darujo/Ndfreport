@@ -5,10 +5,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.async.DeferredResult;
 import org.springframework.web.multipart.MultipartFile;
+import ru.daru_jo.converter.OrderConvertor;
+import ru.daru_jo.dto.OrderDTO;
 import ru.daru_jo.entity.Order;
 import ru.daru_jo.service.FileService;
 import ru.daru_jo.service.db.OrderService;
-import ru.daru_jo.type.OrderStatusType;
 
 import java.util.List;
 
@@ -30,10 +31,11 @@ public class FileController {
 
     @PostMapping("")
     public Order saveFile(@RequestPart("file") List<MultipartFile> files,
+                          @RequestPart(name = "order",required = false) OrderDTO orderDTO,
                           @RequestHeader(required = false) String username,
-                          @RequestParam(defaultValue = ".") String delimDouble){
-        Order order = orderService.save(new Order(username, delimDouble, OrderStatusType.NEW.toString()));
-        fileService.saveFiles(order, files);
+                          @RequestParam(name = "system_admin", defaultValue = "false") boolean admin){
+        Order order = OrderConvertor.getOrder(orderDTO, username);
+        orderService.save(order,admin, files);
         return order;
     }
 

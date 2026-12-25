@@ -8,11 +8,13 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import ru.daru_jo.dto.PayDTO;
 import ru.daru_jo.entity.Order;
 import ru.daru_jo.exceptions.ResourceNotFoundException;
 import ru.daru_jo.integration.PayServiceIntegration;
 import ru.daru_jo.repository.OrderRepository;
+import ru.daru_jo.service.FileService;
 import ru.daru_jo.service.ScheduleService;
 import ru.daru_jo.specifications.Specifications;
 import ru.daru_jo.type.OrderStatusType;
@@ -26,19 +28,56 @@ import java.util.Optional;
 public class OrderService {
     private OrderRepository orderRepository;
     private PayServiceIntegration payServiceIntegration;
+    private FileService fileService;
 
+    public Order save(Order order, boolean admin,List<MultipartFile> files) {
+        checkOrder(order,admin);
+        if(!order.getStatus().equals(OrderStatusType.NEW.toString())
+                && !files.isEmpty()){
+            throw new ru.daru_jo.exceptions.ResourceNotFoundRunTime("Файлы можно добавлять только в новый заказ");
+        }
+        fileService.saveFiles(order, files);
+        return save(order);
+
+    }
     public Order save(Order order) {
+//        checkOrder(order, admin);
         order = orderRepository.save(order);
         ScheduleService.getInstance().nextStatus(order);
         return order;
     }
+
+    public Order getOrder(Long id) {
+        return findById(id).orElseThrow(() -> new ResourceNotFoundRunTime("Не найден заказ с номером " + id));
+    }
+
+    public void checkOrder(Order order, boolean admin) {
+        if (order.getId() == null) {
+            try {
+                OrderStatusType.valueOf(order.getStatus());
+            } catch (IllegalArgumentException exception) {
+                throw new ResourceNotFoundRunTime("Не известный статус" + order.getStatus());
+            }
+        } else {
+            Order orderSave = getOrder(order.getId());
+            if (!admin
+                    && !order.getStatus().equals(orderSave.getStatus())
+                    && !orderSave.getStatus().equals(OrderStatusType.NEW.toString())
+                    && !order.getStatus().equals(OrderStatusType.CALCULATE.toString())) {
+                throw new ResourceNotFoundRunTime(" Статус заказа менять нельзя");
+            }
+        }
+    }
+
     public List<Order> findAll(String userNik) {
         return findAll(userNik, null);
     }
+
     public List<Order> findAll(OrderStatusType statusType) {
-        return findAll(null,statusType.toString());
+        return findAll(null, statusType.toString());
     }
-    public List<Order> findAll(String userNik,String statusType) {
+
+    public List<Order> findAll(String userNik, String statusType) {
         Specification<Order> sp = Specifications.eq(null, "userNik", userNik);
         sp = Specifications.eq(sp, "status", statusType);
         return orderRepository.findAll(sp, Sort.by(Sort.Direction.DESC, "id"));
@@ -66,9 +105,9 @@ public class OrderService {
         try {
             PayDTO payDTO = payServiceIntegration.getPay(order.getId());
             if (payDTO.getIsCompleted() && order.getStatus() != null && order.getStatus().equals(OrderStatusType.PAY.toString())) {
-              setStatus(order,OrderStatusType.READY);
-            } else if (!payDTO.getIsCompleted() && order.getStatus() != null && order.getStatus().equals(OrderStatusType.READY.toString())){
-                setStatus(order,OrderStatusType.PAY);
+                setStatus(order, OrderStatusType.READY);
+            } else if (!payDTO.getIsCompleted() && order.getStatus() != null && order.getStatus().equals(OrderStatusType.READY.toString())) {
+                setStatus(order, OrderStatusType.PAY);
             }
 
             return payDTO;
@@ -77,8 +116,8 @@ public class OrderService {
 //                return payServiceIntegration.sendPay(new PayDTO(null, null, order.getId(), getPay(order.getCount()), "Оплата заказа " + order.getId(), null, null, null, null));
 //
 //            } catch (ResourceNotFoundRunTime ex) {
-                log.info(ex.getMessage());
-                return null;
+            log.info(ex.getMessage());
+            return null;
 //            }
         }
 
@@ -128,4 +167,8 @@ public class OrderService {
         this.payServiceIntegration = payServiceIntegration;
     }
 
+    @Autowired
+    public void setFileService(FileService fileService) {
+        this.fileService = fileService;
+    }
 }

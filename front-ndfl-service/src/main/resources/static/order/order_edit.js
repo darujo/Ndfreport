@@ -8,6 +8,12 @@ angular.module('ndflService').controller('orderEditController', function ($scope
             // dateUpdate: new Date(),
             // type: "null"
         }
+
+        $scope.Order = {
+            id: null,
+            delimDouble: ".",
+            status: null
+        }
         $scope.InfoTypes = null;
         $scope.Message = {};
         $scope.sendMessageForAll = false;
@@ -15,7 +21,7 @@ angular.module('ndflService').controller('orderEditController', function ($scope
         //     console.log(event)
         //     this.fileToUpload = event.item(0);
         // }
-        
+
         let parsOrder = function (result) {
             $scope.Order = result;
         }
@@ -42,6 +48,37 @@ angular.module('ndflService').controller('orderEditController', function ($scope
         $scope.back = function () {
             $location.openPath('/order')
         }
+        let resultOk = function () {
+            alert("Файлы загружены оплатите заказа и после получите отчет");
+            $scope.backOrder()
+        }
+        let processStatus = function (progressPercentage) {
+            $scope.uploadProgress = progressPercentage;
+        }
+        $scope.sendMessage = function () {
+            const formData = new FormData();
+            // formData.append('file', $scope.uploadedFile);
+            // console.log($scope.uploadedFile)
+            console.log(formData);
+            // formData.append("description", $scope.FormFile.desc);
+            for (let i = 0; i < $scope.FormFile.files.length; i++) {
+                formData.append("file", $scope.FormFile.files[i]);
+            }
+            formData.put("order", $scope.Order);
+            // formData.append("delimDouble",$scope.FormFile.delimDouble)
+            console.log("SendMessage");
+            $location.sendFile(
+                constPatchOrder,
+                {delimDouble: $scope.FormFile.delimDouble},
+                formData,
+                resultOk,
+                $scope.sendMessageForAll,
+                processStatus,
+                true,
+                null)
+
+        }
+
 
     }
 );

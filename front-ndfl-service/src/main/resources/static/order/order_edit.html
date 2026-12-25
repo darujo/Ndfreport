@@ -4,14 +4,25 @@
         <!--    <label for="Email" class="form_label">Почта:</label>-->
         <!--    <input class="vvod80mar10" type="email" id="Email" step="any"-->
         <!--           ng-model="User.email" placeholder="Введите новую почту"/>-->
+
         <label for="OrderStatus">Статус</label>
         <select class="vvod40 mar5" name="OrderStatus" id="OrderStatus" ng-model="Order.status">
 
             <option ng-repeat="type in StatusList" ng-value="type.code" value="type.code">
                 {{type.value}}
             </option>
-            <option ng-value=null value="">Все</option>
+<!--            <option ng-value=null value="">Все</option>-->
         </select>
+        <div class="horiz">
+            <label class="form_label" for="delimDouble">Разделитель дробной части:</label>
+            <input class="vvod40mar10"
+                   type="text"
+                   id="delimDouble"
+                   step="any"
+                   ng-model="Order.delimDouble"/>
+            <br>
+        </div>
+
         <div class="horiz">
             <label for="file1">Выберите файл:</label>
 
@@ -22,7 +33,7 @@
                        multiple="multiple"
                        accept=".csv"
                        required
-                       file-model="Order.files"/>
+                       file-model="File.files"/>
 
             </div>
 
