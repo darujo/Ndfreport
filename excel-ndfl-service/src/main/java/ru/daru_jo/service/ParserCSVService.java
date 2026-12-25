@@ -411,14 +411,17 @@ public class ParserCSVService {
             return;
         }
         try {
+            AssetType assetType = AssetType.valueOf(record[3]);
+
             Revenue revenue = new Revenue(null,
-                    AssetType.valueOf(record[3]).getType().toString(),
+                    assetType.getType().toString(),
                     record[3],
                     record[4],
                     getCodeBeforeDate(record[5]),
                     getDateForDateTime(record[6]),
                     -1 * parsDouble(record[8].replace(",", "")),
-                    parsDouble(record[9]),
+                    parsDouble(record[9]) / (assetType.getAssetCategory().equals("Bonds") ? 100 : 1) ,
+                    parsDouble(record[11]),
                     parsDouble(record[12]),
                     orderAccount);
             revenueService.save(revenue);
@@ -451,6 +454,7 @@ public class ParserCSVService {
                     getDateForDate(record[6]),
                     parsDouble(record[8]),
                     parsDouble(record[9]),
+                    parsDouble(record[11]),
                     record[12].isBlank() ? null : parsDouble(record[12]),
                     orderAccount);
             expenditureService.save(expenditure);

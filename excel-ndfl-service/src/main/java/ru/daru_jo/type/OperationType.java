@@ -9,7 +9,7 @@ public enum OperationType {
     COMMISSION_SALE("Комиссия за продажу"),
     COMMISSION_BUY("Комиссия за покупку"),
     BUY("Приобретение позиции"),
-    SALE("Приобретение позиции"),
+    SALE("Продажа позиции"),
     COUPON_PAYMENT("Купонный платеж",
             List.of("Bond Coupon Payment ","Купонный платеж облигации ")),
     COUPON_NKD("НКД за продажу",

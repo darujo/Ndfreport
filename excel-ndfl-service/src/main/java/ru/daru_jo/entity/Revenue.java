@@ -31,6 +31,9 @@ public class Revenue implements Movement {
     private Double quantity; // Quantity (Количество)
     @Column(name = "price")
     private Double price; // T. Price (Цена транзакции)
+    @Column(name = "amount")
+    private Double amountInCur; // Proceeds (стоимость)
+
     @Column(name = "commission")
     private Double commission; // Comm/Fee (Комиссия/плата)
     @ManyToOne
