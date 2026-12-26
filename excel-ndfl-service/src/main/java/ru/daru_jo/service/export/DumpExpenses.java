@@ -9,12 +9,12 @@ import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.helper.ExcelHelper;
 import ru.daru_jo.model.ExpensesModel;
-import ru.daru_jo.model.Move;
 import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.*;
 import ru.daru_jo.type.ColorImp;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -35,7 +35,7 @@ public class DumpExpenses {
 
     private final Sort sort = Sort.by("orderAccount", "type", "date", "code");
     private static final String[] HEAD = new String[]{"Наименование", "Дата", "В валюте", "Валюта", "Курс", "В рублях"};
-    public double dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year, Move move) {
+    public double dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year, Map<String, List<ExpensesModel>> mapExpenses) {
         Row row = sheet.createRow(0);
         IncomeService.addCell(
                 row,
@@ -48,7 +48,7 @@ public class DumpExpenses {
         AtomicInteger rowNum = new AtomicInteger(3);
         AtomicReference<Double> amount = new AtomicReference<>((double) 0);
         orderAccountList.forEach(orderAccount ->
-                amount.set(amount.get() + dump(wb, sheet, rowNum, orderAccount,move ))
+                amount.set(amount.get() + dump(wb, sheet, rowNum, orderAccount, mapExpenses.get(orderAccount.getAccount()) ))
         );
 
         rowNum.incrementAndGet();
@@ -73,7 +73,7 @@ public class DumpExpenses {
         return amount.get();
     }
 
-    private double dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, OrderAccount orderAccount, Move move) {
+    private double dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, OrderAccount orderAccount, List<ExpensesModel> expensesModelList) {
         Row row = sheet.createRow(rowNum.get());
         IncomeService.addCell(
                 row,
@@ -94,16 +94,20 @@ public class DumpExpenses {
                     return expensesModel;
                 }).toList()
         );
-        dump(
-                wb,
-                sheet,
-                rowNum,
-                move.workExpenses(orderAccount.getAccount()).stream().peek(expenses -> {
 
-                    valuteService.updateCurrObject(expenses);
-                    amount.set(amount.get() + expenses.getAmount());
-                }).toList()
-        );
+        // с листа сделки расходы без доходов
+        if (expensesModelList != null) {
+            dump(
+                    wb,
+                    sheet,
+                    rowNum,
+                    expensesModelList.stream().peek(expenses -> {
+
+                        valuteService.updateCurrObject(expenses);
+                        amount.set(amount.get() + expenses.getAmount());
+                    }).toList()
+            );
+        }
         return amount.get();
     }
 

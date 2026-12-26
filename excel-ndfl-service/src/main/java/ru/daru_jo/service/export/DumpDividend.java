@@ -8,12 +8,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.Dividend;
 
+import ru.daru_jo.entity.DividendTax;
 import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.helper.ExcelHelper;
-import ru.daru_jo.model.DividendModel;
-import ru.daru_jo.model.DividendRevenueModel;
-import ru.daru_jo.model.DividendTaxModel;
-import ru.daru_jo.model.ResultRow;
+import ru.daru_jo.model.*;
 import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.DividendService;
 import ru.daru_jo.service.db.DividendTaxService;
@@ -22,9 +20,7 @@ import ru.daru_jo.service.db.ValuteService;
 import ru.daru_jo.type.ColorImp;
 
 import java.sql.Timestamp;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -51,7 +47,7 @@ public class DumpDividend {
     }
 
 
-    public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year) {
+    public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year, Map<String, List<ExpensesModel>> mapExpenses) {
         Row row = sheet.createRow(0);
         IncomeService.addCell(
                 row,
@@ -61,7 +57,7 @@ public class DumpDividend {
         );
 
         sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 13));
-        Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> accountCurrencyDateCodeDividendMap = addDividend(orderAccountList);
+        Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> accountCurrencyDateCodeDividendMap = addDividend(orderAccountList, mapExpenses);
         AtomicInteger rowNum = new AtomicInteger(1);
         accountCurrencyDateCodeDividendMap.keySet().forEach(account -> dumpAccount(wb, sheet, rowNum, account, accountCurrencyDateCodeDividendMap.get(account)));
         sheet.autoSizeColumn(13, true);
@@ -196,30 +192,34 @@ public class DumpDividend {
     }
 
     private Double dumpDividendTax(Workbook wb, Sheet sheet, Integer rowNum, DividendModel dividendModel) {
+        DividendTaxModel dividendTaxModel = dividendModel.getDividendTaxModel();
+        if (dividendTaxModel== null){
+            return 0.0;
+        }
         int cellStartRow = 7;
         Row row = sheet.getRow(rowNum);
         if (row == null) {
             row = sheet.createRow(rowNum);
         }
-        IncomeService.addCellPercent(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getAmount() / dividendModel.getDividendRevenueModel().getAmount(), IncomeService.getFontStyle(wb, (short) 9));
+        IncomeService.addCellPercent(wb, row, cellStartRow, dividendTaxModel.getAmount() / dividendModel.getDividendRevenueModel().getAmount(), IncomeService.getFontStyle(wb, (short) 9));
         cellStartRow++;
 
-        IncomeService.addCell(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getAmountInCur(), IncomeService.getFontStyle(wb, (short) 9));
+        IncomeService.addCell(wb, row, cellStartRow, dividendTaxModel.getAmountInCur(), IncomeService.getFontStyle(wb, (short) 9));
         cellStartRow++;
 
-        IncomeService.addCell(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getTimestamp());
+        IncomeService.addCell(wb, row, cellStartRow, dividendTaxModel.getTimestamp());
         cellStartRow++;
 
 
-        IncomeService.addCell(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getCourse(), IncomeService.getFontStyle(wb, (short) 9));
+        IncomeService.addCell(wb, row, cellStartRow, dividendTaxModel.getCourse(), IncomeService.getFontStyle(wb, (short) 9));
         cellStartRow++;
 
-        IncomeService.addCell(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getAmount(), IncomeService.getFontStyle(wb, (short) 9));
+        IncomeService.addCell(wb, row, cellStartRow, dividendTaxModel.getAmount(), IncomeService.getFontStyle(wb, (short) 9));
         cellStartRow++;
-        FinanceResultService.addCode(dividendModel.getDividendRevenueModel().getTypeOf(), -1 * dividendModel.getDividendTaxModel().getAmount());
-        double taxPay = dividendModel.getDividendRevenueModel().getAmount() * 0.1 >= dividendModel.getDividendTaxModel().getAmount()
+        FinanceResultService.addCode(dividendModel.getDividendRevenueModel().getTypeOf(), -1 * dividendTaxModel.getAmount());
+        double taxPay = dividendModel.getDividendRevenueModel().getAmount() * 0.1 >= dividendTaxModel.getAmount()
                 ?
-                dividendModel.getDividendTaxModel().getAmount()
+                dividendTaxModel.getAmount()
                 :
                 dividendModel.getDividendRevenueModel().getAmount() * 0.1;
 
@@ -232,9 +232,11 @@ public class DumpDividend {
         return taxPay;
     }
 
-    private Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> addDividend(List<OrderAccount> orderAccountList) {
+    private Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> addDividend(List<OrderAccount> orderAccountList, Map<String, List<ExpensesModel>> mapExpenses) {
         Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> accountCurrencyCodeDividendMap = new LinkedHashMap<>();
-        orderAccountList.forEach(orderAccount ->
+        orderAccountList.forEach(orderAccount ->{
+            List<ExpensesModel> expensesModelList = mapExpenses.computeIfAbsent(orderAccount.getAccount(), s -> new ArrayList<>());
+                Map<String, Map<Date, List<DividendTax>>> mapCodeDateDivTax = getDividendTaxModel(orderAccount);
                 dividendService.findAll(orderAccount, Sort.by("orderAccount", "date", "code")).forEach(dividend -> {
                     Map<String, DividendModel> codeDividendMap = accountCurrencyCodeDividendMap
                             .computeIfAbsent(orderAccount.getAccount(), s -> new LinkedHashMap<>())
@@ -247,7 +249,7 @@ public class DumpDividend {
                                         dividend.getCurrency(),
                                         dividend.getCode(),
                                         getDividendRevenueModel(dividend),
-                                        getDividendTaxModel(orderAccount, dividend))
+                                        getDividendTaxModel(mapCodeDateDivTax, dividend))
                         );
                     } else {
                         if (div.getCode().equals(dividend.getCode()) && dividend.getDate().equals(div.getDividendRevenueModel().getTimestamp())) {
@@ -256,7 +258,10 @@ public class DumpDividend {
                             log.error("тикет {} в две даты {} и {}", dividend.getCode(), dividend.getDate(), div.getDividendRevenueModel().getTimestamp());
                         }
                     }
-                }));
+                });
+            mapCodeDateDivTax.forEach((account, dateListMap) ->
+                    dateListMap.forEach((date, dividendTaxes) -> dividendTaxes.forEach(dividendTax ->  expensesModelList.add(new ExpensesModel(dividendTax)))));
+        });
         return accountCurrencyCodeDividendMap;
     }
 
@@ -272,19 +277,42 @@ public class DumpDividend {
         return dividendRevenueModel;
     }
 
-    private DividendTaxModel getDividendTaxModel(OrderAccount orderAccount, Dividend dividend) {
-        AtomicReference<Double> amount = new AtomicReference<>(0d);
+    private Map<String, Map<Date, List<DividendTax>>> getDividendTaxModel(OrderAccount orderAccount) {
+        Map<String, Map<Date, List<DividendTax>>> mapDivTax = new HashMap<>();
         dividendTaxService
-                .findAll(orderAccount, dividend.getCode(), dividend.getDate(), Sort.by("orderAccount", "code", "date"))
-                .forEach(dividendTax -> amount.set(amount.get() + dividendTax.getAmount()));
-        amount.set(amount.get() * -1);
-        DividendTaxModel dividendRevenueModel = new DividendTaxModel(
-                dividend.getCode(),
-                dividend.getDate(),
-                amount.get(),
-                dividend.getCurrency());
-        valuteService.updateCurrObject(dividendRevenueModel);
-        return dividendRevenueModel;
+                .findAll(orderAccount, null, null, Sort.by("orderAccount", "code", "date"))
+                .forEach(dividendTax -> {
+                            List<DividendTax> list = mapDivTax
+                                    .computeIfAbsent(dividendTax.getCode(), s -> new HashMap<>())
+                                    .computeIfAbsent(dividendTax.getDate(), date -> new ArrayList<>());
+                            list.add(dividendTax);
+                        }
+                );
+        return mapDivTax;
+    }
+
+    private DividendTaxModel getDividendTaxModel(Map<String, Map<Date, List<DividendTax>>> mapDivTax, Dividend dividend) {
+        Map<Date,List<DividendTax>> mapDateDivTax = mapDivTax.get(dividend.getCode());
+        if(mapDateDivTax != null) {
+            List<DividendTax> listDivTax = mapDateDivTax.get(dividend.getDate());
+            if (listDivTax != null) {
+                AtomicReference<Double> amount = new AtomicReference<>(0d);
+                listDivTax.forEach(dividendTax ->
+                                amount.set(amount.get() + dividendTax.getAmount()));
+                amount.set(amount.get() * -1);
+                DividendTaxModel dividendRevenueModel = new DividendTaxModel(
+                        dividend.getCode(),
+                        dividend.getDate(),
+                        amount.get(),
+                        dividend.getCurrency());
+                valuteService.updateCurrObject(dividendRevenueModel);
+                mapDateDivTax.put(dividend.getDate(), null);
+                return dividendRevenueModel;
+
+            }
+
+        }
+        return null;
     }
 
 

@@ -8,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.helper.ExcelHelper;
+import ru.daru_jo.model.ExpensesModel;
 import ru.daru_jo.model.PercentModel;
 import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.FinanceResultService;
@@ -35,7 +36,7 @@ public class DumpPercent {
 
     private final Sort sort = Sort.by("orderAccount", "type", "date", "code");
 
-    public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year) {
+    public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year, Map<String, List<ExpensesModel>> mapExpenses) {
         Row row = sheet.createRow(0);
         IncomeService.addCell(
                 row,
@@ -47,13 +48,13 @@ public class DumpPercent {
 
         AtomicInteger rowNum = new AtomicInteger(3);
         orderAccountList.forEach(orderAccount ->
-                dump(wb, sheet, rowNum, orderAccount)
+                dump(wb, sheet, rowNum, orderAccount, mapExpenses)
         );
         sheet.autoSizeColumn(5);
     }
 
-    private void dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, OrderAccount orderAccount) {
-        Row row = sheet.createRow(rowNum.getAndIncrement());
+    private void dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, OrderAccount orderAccount, Map<String, List<ExpensesModel>> mapExpenses) {
+        Row row = sheet.createRow(rowNum.get());
         IncomeService.addCell(
                 row,
                 0,
@@ -62,7 +63,11 @@ public class DumpPercent {
         );
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 11));
         rowNum.incrementAndGet();
-        double amount = dump(wb, sheet, rowNum, percentService.findAll(orderAccount, null, sort).stream().map(percent -> {
+        rowNum.incrementAndGet();
+        List<ExpensesModel> expensesModelList = mapExpenses.computeIfAbsent(orderAccount.getAccount(),s -> new ArrayList<>());
+        expensesModelList.addAll(
+        percentService.findAll(orderAccount, null, false, sort).stream().map(ExpensesModel::new).toList());
+        double amount = dump(wb, sheet, rowNum, percentService.findAll(orderAccount, null, true, sort).stream().map(percent -> {
             PercentModel percentModel = new PercentModel(percent);
             valuteService.updateCurrObject(percentModel);
             return percentModel;
