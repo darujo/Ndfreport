@@ -21,6 +21,7 @@ public enum OperationType {
     INTEREST("Проценты",
             List.of("")),
     INTEREST_FEES("Проценты комиссии с +"),
+    INTEREST_CYEP_FEES("Аренда ценных бумаг"),
     EXPENSES("Общие расходы"),
     EXPENSES_FEES("Общие расходы комиссия с -"),
     EXPENSES_INTEREST_PAID("Ставка брокера: уплачено"),

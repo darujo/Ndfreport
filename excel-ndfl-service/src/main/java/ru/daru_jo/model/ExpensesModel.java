@@ -4,7 +4,6 @@ import lombok.Getter;
 import lombok.Setter;
 import ru.daru_jo.entity.DividendTax;
 import ru.daru_jo.entity.Expenses;
-import ru.daru_jo.entity.Percent;
 
 import java.sql.Timestamp;
 
@@ -30,9 +29,9 @@ public class ExpensesModel implements CurrencyModel {
         this("Дивиденд " + dividendTax.getCode(), dividendTax.getDate(), dividendTax.getAmount(), dividendTax.getCurrency(), "");
     }
 
-    public ExpensesModel(Percent percent) {
-        this("Процент " + percent.getCode(), percent.getDate(), percent.getAmount(), percent.getCurrency(), "");
-    }
+//    public ExpensesModel(Percent percent) {
+//        this("Процент " + percent.getCode(), percent.getDate(), percent.getAmount(), percent.getCurrency(), "");
+//    }
 
     public ExpensesModel(String name, ExpenditureModel expenses) {
         this(name, expenses.getTimestamp(), -1 * expenses.getAmountInCur(), expenses.getCurrencyName(), "");

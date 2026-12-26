@@ -41,7 +41,9 @@ public class IncomeService {
         sheet = ExcelHelper.createNewList(wb, "Дивиденды", true);
         dumpDividend.dump(wb, sheet, orderAccountList, year, mapExpenses);
         sheet = ExcelHelper.createNewList(wb, "Проценты", true);
-        dumpPercent.dump(wb, sheet, orderAccountList, year, mapExpenses);
+        dumpPercent.dump(wb, sheet, orderAccountList, year
+//                , mapExpenses
+        );
         sheet = ExcelHelper.createNewList(wb, "Общие расходы", true);
         Move move = dumpDeal.addMove(orderAccountList);
 
