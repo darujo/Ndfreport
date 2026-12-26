@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.OrderAccount;
 import ru.daru_jo.helper.ExcelHelper;
+import ru.daru_jo.model.ExpensesModel;
 import ru.daru_jo.model.Move;
 import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.export.*;
@@ -32,16 +33,19 @@ public class IncomeService {
         Sheet sheetTax = ExcelHelper.createNewList(wb, "Налоговый лист", true);
 
         Sheet sheetFinance = ExcelHelper.createNewList(wb, "Финансовый результат");
-        Sheet sheetDeal = ExcelHelper.createNewList(wb, "Сделки",true);
-        Sheet sheet = ExcelHelper.createNewList(wb, "Купоны",true);
+        Sheet sheetDeal = ExcelHelper.createNewList(wb, "Сделки", true);
+        Sheet sheet = ExcelHelper.createNewList(wb, "Купоны", true);
         dumpCoupon.dump(wb, sheet, orderAccountList, year);
-        sheet = ExcelHelper.createNewList(wb, "Дивиденды",true);
-        dumpDividend.dump(wb, sheet, orderAccountList, year);
-        sheet = ExcelHelper.createNewList(wb, "Проценты",true);
-        dumpPercent.dump(wb, sheet, orderAccountList, year);
-        sheet = ExcelHelper.createNewList(wb, "Общие расходы",true);
+        Map<String, List<ExpensesModel>> mapExpenses = new HashMap<>();
+        sheet = ExcelHelper.createNewList(wb, "Дивиденды", true);
+        dumpDividend.dump(wb, sheet, orderAccountList, year, mapExpenses);
+        sheet = ExcelHelper.createNewList(wb, "Проценты", true);
+        dumpPercent.dump(wb, sheet, orderAccountList, year, mapExpenses);
+        sheet = ExcelHelper.createNewList(wb, "Общие расходы", true);
         Move move = dumpDeal.addMove(orderAccountList);
-        double amount = dumpExpenses.dump(wb, sheet, orderAccountList, year, move);
+
+        move.workExpenses(mapExpenses);
+        double amount = dumpExpenses.dump(wb, sheet, orderAccountList, year, mapExpenses);
         dumpDeal.dump(wb, sheetDeal, move, year, amount);
         dumpFinance.dump(wb, sheetFinance, year);
         dumpTax.dump(wb, sheetTax, year);
@@ -92,7 +96,7 @@ public class IncomeService {
 //        }
 
         cell.setCellStyle(style);
-        cell.setCellValue( (double) Math.round(amount * 100) / 100);
+        cell.setCellValue((double) Math.round(amount * 100) / 100);
 
     }
 

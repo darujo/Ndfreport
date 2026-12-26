@@ -43,7 +43,7 @@ public class DumpDeal {
         dump(wb, sheet, move.getMapDeal()
                 , amount, move.getAmount()
         );
-        sheet.autoSizeColumn(17);
+        sheet.setColumnWidth(17, 13 * 256);
     }
 
     public Move addMove(List<OrderAccount> orderAccountList) {
@@ -57,15 +57,8 @@ public class DumpDeal {
 
                     new RevenueLink(revenue, addRevenue(orderAccount, revenue, amount, mapDeal))
             ).toList();
-            List<String> revenueTypes = new ArrayList<>();
-            revenueTypes.add(OperationType.COUPON_PAYMENT.toString());
-            revenueTypes.add(OperationType.COUPON_NKD.toString());
-            revenueTypes.add(OperationType.BOND_FULL_CALL.toString());
-            List<Bond> bondList = bondService.findAll(orderAccount, revenueTypes);
-            bondList.forEach(coupon ->
-                    addRevenue(orderAccount, AssetType.Bonds.getType().toString(), coupon.getCode(), getRevenueModel(coupon), amount, mapDeal)
 
-            );
+            List<Bond> bondList;
             expenditureService.findAll(orderAccount).forEach(expenditure -> addMoveAndMinus(expenditure, orderAccount.getAccount(), mapDeal));
 
             List<String> expenditureTypes = new ArrayList<>();
@@ -79,6 +72,11 @@ public class DumpDeal {
                 addMoveAndMinus(expenditureModel, OperationType.valueOf(couponNKDMinus.getType()), orderAccount.getAccount(), mapDeal);
 
             });
+
+            // Добавим доходы к которым не привязываем расходы
+            List<String> revenueTypes = List.of(OperationType.COUPON_PAYMENT.toString(), OperationType.COUPON_NKD.toString());
+            addBondRevenue(orderAccount, amount, revenueTypes, mapDeal);
+
             revenueLinkList.forEach(revenueLink -> addMove(revenueLink.revenue(), revenueLink.revenueModel(), OperationType.COMMISSION_SALE));
 
 //            percentService.findAll(orderAccount, null, false).forEach(percent ->{
@@ -88,6 +86,14 @@ public class DumpDeal {
 //                            model, OperationType.COUPON_NKD_MINUS, orderAccount.getAccount(), mapDeal);});
         });
         return new Move(mapDeal, amount.get());
+    }
+
+    private void addBondRevenue(OrderAccount orderAccount, AtomicReference<Double> amount, List<String> revenueTypes, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
+        List<Bond> bondList = bondService.findAll(orderAccount, revenueTypes);
+        bondList.forEach(coupon ->
+                addRevenue(orderAccount, AssetType.Bonds.getType().toString(), coupon.getCode(), getRevenueModel(coupon), amount, mapDeal)
+
+        );
     }
 
     private CouponModel getExpenditureModel(Bond bond) {
@@ -131,7 +137,7 @@ public class DumpDeal {
                     .computeIfAbsent(movement.getCategory(), k -> new LinkedHashMap<>());
             Deal deal = dealList.computeIfAbsent(movement.getCompanyName(), k -> new Deal(movement.getCompanyName(), new LinkedList<>()));
             for (RevenueModel revenueModel : deal.getRevenueList()) {
-                if (revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0 && (revenueModel.getTimestamp().compareTo(expenditureModel.getTimestamp()) >= 0)) {
+                if (expenditureModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0 && (revenueModel.getTimestamp().compareTo(expenditureModel.getTimestamp()) >= 0)) {
                     Double quantityDistributed = expenditureModel.getQuantityDistributed();
                     addExpenditureAndMinus(revenueModel, expenditureModel);
                     if (quantityDistributed != null && quantityDistributed > expenditureModel.getQuantityDistributed()) {
@@ -157,7 +163,7 @@ public class DumpDeal {
     }
 
     public void addExpenditureAndMinus(RevenueModel revenueModel, ExpenditureModel expenditureModel) {
-        if (revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0) {
+        if (expenditureModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0) {
             ExpenditureModel expenditureModelAdd = expenditureModel;
             if (expenditureModel.getQuantity() != null) {
                 Double quantity = revenueModel.useQuantity(expenditureModel.getQuantity());
@@ -297,12 +303,13 @@ public class DumpDeal {
         for (Deal deal : dealList) {
             ResultRow resultRowDeal = new ResultRow(resultRow.getRow());
             dump(wb, sheet, resultRowDeal, deal);
-            createResult(wb, sheet, resultRowDeal.getRow(), 0, "Итого доход по операции "  , resultRowDeal.getRevenueAmount(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
-            createResult(wb, sheet, resultRowDeal.getRow(), 9, "Итого расход по операции", resultRowDeal.getExpenditureAmount(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
-            resultRowDeal.setRow(resultRowDeal.getRow() + 2);
-
-            createResult(wb, sheet, resultRowDeal.getRow(), 0, "Итого прибыль/убыток по позиции " + deal.getCompanyCode(), resultRowDeal.getRevenueAmount() - resultRowDeal.getExpenditureAmount(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
-            resultRow.setRow(resultRowDeal.getRow() + 2);
+//            createResult(wb, sheet, resultRowDeal.getRow(), 0, "Итого доход по операции "  , resultRowDeal.getRevenueAmount(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
+//            createResult(wb, sheet, resultRowDeal.getRow(), 9, "Итого расход по операции", resultRowDeal.getExpenditureAmount(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
+//            resultRowDeal.setRow(resultRowDeal.getRow() + 2);
+            if (!deal.getRevenueList().isEmpty()) {
+                createResult(wb, sheet, resultRowDeal.getRow(), 0, "Итого прибыль/убыток по позиции " + deal.getCompanyCode(), resultRowDeal.getRevenueAmount() - resultRowDeal.getExpenditureAmount(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9)));
+                resultRow.setRow(resultRowDeal.getRow() + 2);
+            }
             resultRow.setRevenueAmount(resultRow.getRevenueAmount() + resultRowDeal.getRevenueAmount());
             resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + resultRowDeal.getExpenditureAmount());
 
@@ -362,11 +369,10 @@ public class DumpDeal {
 
         rowNum.set(rowNum.get() + colRow);
 
-//        createResult(wb, sheet, rowNum.get(), 0, "Итого доход по операции", amountRevenue, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
-//        createResult(wb, sheet, rowNum.getAndIncrement(), 9, "Итого расход по операции", amountExpenditure, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
-//        rowNum.incrementAndGet();
-//
-//        createResult(wb, sheet, rowNum.getAndIncrement(), 0, "Итого прибыль/убыток по позиции", amountRevenue - amountExpenditure, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
+        createResult(wb, sheet, rowNum.get(), 0, "Итого доход по операции", amountRevenue, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
+        createResult(wb, sheet, rowNum.getAndIncrement(), 9, "Итого расход по операции", amountExpenditure, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
+
+        createResult(wb, sheet, rowNum.getAndIncrement(), 0, "Итого прибыль/убыток по позиции", amountRevenue - amountExpenditure, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_RESULT), IncomeService.getFont(wb, true, (short) 9)));
 
         resultRow.setRevenueAmount(resultRow.getRevenueAmount() + amountRevenue);
         resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + amountExpenditure);

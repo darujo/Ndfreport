@@ -47,9 +47,7 @@ public class MovementModel implements CurrencyModel {
                          String code,
                          String typeOf,
                          Double amountInCur) {
-        if (price != null && amountInCur != null) {
-            throw new RuntimeException(operationType.toString() + " цена и стоимость не  может быть одновременно");
-        }
+
         this.operationType = operationType;
         this.timestamp = timestamp;
         this.price = price;

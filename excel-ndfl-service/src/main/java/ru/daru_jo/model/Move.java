@@ -16,25 +16,31 @@ public class Move {
         this.amount = amount;
     }
 
-    public List<ExpensesModel> workExpenses(String account) {
-        List<ExpensesModel> list = new ArrayList<>();
-        Map<String, Map<String, Deal>> mapDealAccount = mapDeal.get(account);
-        if (mapDealAccount != null) {
-            mapDealAccount.keySet().forEach(category -> {
+    public void workExpenses(Map<String, List<ExpensesModel>> mapExpenses) {
+        mapDeal.keySet().forEach(account -> {
+            List<ExpensesModel> list = mapExpenses.computeIfAbsent(account, s-> new ArrayList<>());
 
-                Map<String, Deal> mapCompany =
-                        mapDealAccount.get(category);
-                mapCompany.keySet()
-                        .forEach(company ->
-                                mapCompany.get(company)
-                                        .getExpenditureModelNotRevenueList()
-                                        .forEach(
-                                                expenditureModel ->
-                                                        list.add(new ExpensesModel(expenditureModel.getOperationType().getText() + " " + company,expenditureModel))));
 
-            });
-        }
-        return list;
+            Map<String, Map<String, Deal>> mapDealAccount = mapDeal.get(account);
+            if (mapDealAccount != null) {
+                mapDealAccount.keySet().forEach(category -> {
+
+                    Map<String, Deal> mapCompany =
+                            mapDealAccount.get(category);
+                    mapCompany.keySet()
+                            .forEach(company ->
+                                    mapCompany.get(company)
+                                            .getExpenditureModelNotRevenueList()
+                                            .forEach(
+                                                    expenditureModel ->
+
+                                                            list.add(new ExpensesModel(expenditureModel.getOperationType().getText() + " " + company, expenditureModel))));
+
+                });
+            }
+
+        });
+
     }
 
 

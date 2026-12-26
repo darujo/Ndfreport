@@ -180,33 +180,39 @@ public class ParserCSVService {
      */
 
     private void saveFees(OrderAccount orderAccount, String[] record) {
-        if (!record[6].equals("Amount")
-                && !record[2].startsWith("Total")
-                && !record[1].startsWith("Notes")) {
-            double amount = parsDouble(record[6]);
-            if (amount > 0) {
-                Percent percent = new Percent(
-                        null,
-                        record[5],
-                        getDateForDate(record[4]),
-                        amount,
-                        record[3],
-                        orderAccount,
-                        OperationType.INTEREST_FEES.toString());
-                percentService.save(percent);
-                printRecord(record);
-            } else if (amount < 0) {
-                Expenses expenses = new Expenses(
-                        record[5],
-                        getDateForDate(record[4]),
-                        amount,
-                        record[3],
-                        orderAccount,
-                        OperationType.EXPENSES_FEES.toString());
-                expensesService.save(expenses);
-                printRecord(record);
+
+
+
+            if (!record[6].equals("Amount")
+                    && !record[2].startsWith("Total")
+                    && !record[1].startsWith("Notes")) {
+
+                double amount = parsDouble(record[6]);
+
+                if (amount > 0) {
+                    Percent percent = new Percent(
+                            null,
+                            record[5],
+                            getDateForDate(record[4]),
+                            amount,
+                            record[3],
+                            orderAccount,
+                            OperationType.INTEREST_FEES.toString());
+                    percentService.save(percent);
+                    printRecord(record);
+                } else if (amount < 0) {
+                    Expenses expenses = new Expenses(
+                            record[5],
+                            getDateForDate(record[4]),
+                            amount,
+                            record[3],
+                            orderAccount,
+                            OperationType.EXPENSES_FEES.toString());
+                    expensesService.save(expenses);
+                    printRecord(record);
+                }
             }
-        }
+
     }
 
     /**
@@ -220,6 +226,7 @@ public class ParserCSVService {
                 && !record[1].startsWith("Header")
                 && !record[4].startsWith("Purchase Accrued Interest ")
                 && !record[4].startsWith("Bond Coupon Payment ")
+                && !record[4].startsWith("Sold Accrued Interest ")
         ) {
             Percent percent = new Percent(
                     null,
@@ -314,7 +321,7 @@ public class ParserCSVService {
     private void saveDividendTax(OrderAccount orderAccount, String[] record) {
         DividendTax dividendTax = new DividendTax(
                 null,
-                getCodeDividend(record[4]),
+                record[4],
                 getDateForDate(record[3]),
                 parsDouble(record[5]),
                 record[2],
@@ -420,7 +427,7 @@ public class ParserCSVService {
                     getCodeBeforeDate(record[5]),
                     getDateForDateTime(record[6]),
                     -1 * parsDouble(record[8].replace(",", "")),
-                    parsDouble(record[9]) / (assetType.getAssetCategory().equals("Bonds") ? 100 : 1) ,
+                    parsDouble(record[9]) / (assetType.getAssetCategory().equals("Bonds") ? 100 : 1),
                     parsDouble(record[11]),
                     parsDouble(record[12]),
                     orderAccount);
@@ -454,7 +461,7 @@ public class ParserCSVService {
                     getDateForDate(record[6]),
                     parsDouble(record[8]),
                     parsDouble(record[9]),
-                    parsDouble(record[11]),
+                    parsDouble(record[13]),
                     record[12].isBlank() ? null : parsDouble(record[12]),
                     orderAccount);
             expenditureService.save(expenditure);
@@ -498,23 +505,25 @@ public class ParserCSVService {
     private Timestamp getDateForDate(String s) {
         return Timestamp.valueOf(s + " 00:00:00");
     }
+
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/dd/yy");
 
-    private String getCodeBeforeDate (String code){
+    private String getCodeBeforeDate(String code) {
         String[] text = code.split(" ");
         StringBuilder sb = new StringBuilder();
-        for(String date: text){
-            if(sb.isEmpty()){
+        for (String date : text) {
+            if (sb.isEmpty()) {
                 sb.append(date);
-            } else{
+            } else {
                 sb.append(" ").append(date);
             }
-            if (isValidDate(date)){
+            if (isValidDate(date)) {
                 break;
             }
         }
         return sb.toString();
     }
+
     // Для пользовательского формата
     public static boolean isValidDate(String text) {
         if (text == null) return false;
@@ -528,11 +537,22 @@ public class ParserCSVService {
             return false;
         }
     }
+
     private Double parsDouble(String text) {
-        if (delimDouble.get().equals(".")) {
-            return Double.parseDouble(text.replace(",", ""));
-        } else {
-            return Double.parseDouble(text.replace(".", "").replace(delimDouble.get(), "."));
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+
+
+            if (delimDouble.get().equals(".")) {
+                return Double.parseDouble(text.replace(",", ""));
+            } else {
+                return Double.parseDouble(text.replace(".", "").replace(delimDouble.get(), "."));
+            }
+        } catch (NumberFormatException ex) {
+            log.warn(text);
+            throw ex;
         }
     }
 
