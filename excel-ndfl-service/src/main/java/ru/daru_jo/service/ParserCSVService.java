@@ -125,6 +125,8 @@ public class ParserCSVService {
                 saveBrokerInterestPaid(orderAccount, nextRecord);
             } else if (nextRecord[0].equals("Transaction Fees")) {
                 saveTransactionFees(orderAccount, nextRecord);
+            } else if (nextRecord[0].equals("CYEP/Broker Fees")) {
+                saveCYEP(orderAccount, nextRecord);
             }
         }
         return 0;
@@ -150,6 +152,33 @@ public class ParserCSVService {
             printRecord(record);
         }
     }
+
+    /**
+     * 0               ,1     ,2           ,3         ,4                           ,5        ,6
+     * CYEP/Broker Fees,Header,Currency    ,Date      ,Description                 ,Amount   ,Code
+     * CYEP/Broker Fees,Data  ,EUR         ,2024-01-04,EUR CYEP Income for Dec-2023,4.36     ,
+     * CYEP/Broker Fees,Data  ,Total       ,          ,                            ,51.25    ,
+     * CYEP/Broker Fees,Data  ,Total in USD,          ,                            ,55.556553,
+     * CYEP/Broker Fees,Notes ,"Irish tax rules will apply to CYEP payments paid to you by Interactive Brokers Ireland Limited (""IBIE"") following the merger between IBIE and Interactive Brokers Central Europe Zrt. (""IBCE""). IBIE may be required to withhold tax on such payments. For the avoidance of doubt, these rules apply to all CYEP payments paid by IBIE, including those paid in respect of income accrued at IBCE prior to the date the merger takes effect. For more info on the merger, please visit "
+     * */
+
+    private void saveCYEP(OrderAccount orderAccount, String[] record) {
+        if (record[1].equals("Data") &&
+                !record[2].startsWith("Total")
+        ) {
+            Percent percent = new Percent(
+                    null,
+                    record[4],
+                    getDateForDate(record[3]),
+                    parsDouble(record[5]),
+                    record[2],
+                    orderAccount,
+                    OperationType.INTEREST_CYEP_FEES.toString());
+            percentService.save(percent);
+            printRecord(record);
+        }
+    }
+
 
     /**
      * 0                   ,1     ,2       ,3         ,4                              ,5     ,6
