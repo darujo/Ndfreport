@@ -53,10 +53,11 @@ public class DumpDeal {
         orderAccountList.forEach(orderAccount -> {
             List<Revenue> revenueList = revenueService.findAll(orderAccount);
             count.set(count.get() + revenueList.size());
-            List<RevenueLink> revenueLinkList = revenueList.stream().map(revenue ->
-
-                    new RevenueLink(revenue, addRevenue(orderAccount, revenue, amount, mapDeal))
-            ).toList();
+            List<RevenueLink> revenueLinkList = revenueList.stream()
+                    .filter(revenue -> !revenue.getType().equals(AssetType.Forex.toString()))
+                    .map(revenue ->
+                 new RevenueLink(revenue, addRevenue(orderAccount, revenue, amount, mapDeal))
+                ).toList();
 
             List<Bond> bondList;
             expenditureService.findAll(orderAccount).forEach(expenditure -> addMoveAndMinus(expenditure, orderAccount.getAccount(), mapDeal));
@@ -237,7 +238,7 @@ public class DumpDeal {
 
                     /*------ Общие расходы добавим в сделки ---------------*/
                     if (amountExpenses != 0) {
-                        ExpenditureModel expenditureModel = new ExpenditureModel(OperationType.EXPENSES, Integer.toString(AssetType.Stocks.getGeneralExpenses()), -1 * amountRevenue * (revenueModel.getAmount() / amountExpenses));
+                        ExpenditureModel expenditureModel = new ExpenditureModel(OperationType.EXPENSES, Integer.toString(AssetType.Stocks.getGeneralExpenses()),  amountRevenue * (revenueModel.getAmount() / amountExpenses));
                         revenueModel.getExpenditureModelList().add(
                                 expenditureModel
                         );
@@ -270,7 +271,7 @@ public class DumpDeal {
             expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getBuy()), operationType.getText(), movement.getAmountInCur());
         } else if (operationType.equals(OperationType.COMMISSION_SALE)) {
             if (movement.getCommission() != null) {
-                expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionSale()), operationType.getText(), movement.getCommission() * ratio);
+                expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.valueOf(movement.getType()).getCommissionSale()), operationType.getText(), movement.getCommission() <0 ?  movement.getCommission() * ratio : -1 * movement.getCommission() * ratio);
             }
         } else if (operationType.equals(OperationType.COMMISSION_BUY)) {
             if (movement.getCommission() != null) {
@@ -362,7 +363,7 @@ public class DumpDeal {
         double amountExpenditure;
         if (revenueModel != null) {
             amountRevenue = createRows(wb, sheet, rowNum.get(), 0, revenueModel);
-            FinanceResultService.addCode(revenueModel.getCode(), revenueModel.getAmountInCur());
+            FinanceResultService.addCode(revenueModel.getCode(), revenueModel.getAmount());
         }
 
         amountExpenditure = createRows(wb, sheet, rowNum.get(), 9, expenditureModelList, revenueModel != null ? revenueModel.getCode() : "1530");
@@ -430,9 +431,9 @@ public class DumpDeal {
         if (row == null)
             row = sheet.createRow(rowNum);
         IncomeService.addCell(row, cellStart, text, style);
-        sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, cellStart, cellStart + 5));
-        IncomeService.addCell(wb, row, cellStart + 6, amount, style);
-        sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, cellStart + 6, cellStart + 6 + 2));
+        sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, cellStart, cellStart + 6));
+        IncomeService.addCell(wb, row, cellStart + 7, amount, style);
+        sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, cellStart + 7, cellStart + 7 + 1));
 
     }
 

@@ -12,7 +12,8 @@ import java.sql.Timestamp;
 public class CouponModel implements CurrencyModel, Movement {
     private final String code;
     private final Timestamp timestamp;
-    private final Double amountInCur;
+    @Setter
+    private Double amountInCur;
     private final String currencyName;
     @Setter
     private String currencyCode;

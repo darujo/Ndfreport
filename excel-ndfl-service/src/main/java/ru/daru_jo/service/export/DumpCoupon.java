@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.*;
 import ru.daru_jo.helper.ExcelHelper;
 import ru.daru_jo.service.IncomeService;
-import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.db.ValuteService;
 import ru.daru_jo.service.db.BondService;
 import ru.daru_jo.type.AssetType;
@@ -104,7 +103,7 @@ public class DumpCoupon {
             cellStartRow++;
 
             IncomeService.addCell(wb, row, cellStartRow, coupon.getAmount(), IncomeService.getFontStyle(wb, (short) 9));
-            FinanceResultService.addCode(AssetType.Bonds.getRevenueCode().toString(),coupon.getAmount());
+//            FinanceResultService.addCode(AssetType.Bonds.getRevenueCode().toString(),coupon.getAmount());
             if (coupon.getAmount() != null) {
                 amount = amount + coupon.getAmount();
             }

@@ -128,7 +128,7 @@ public class DumpPercent {
             IncomeService.addCell(wb, row, cellStartRow, percentModel.getAmount(), IncomeService.getFontStyle(wb, (short) 9));
             cellStartRow++;
             IncomeService.addCell(row, cellStartRow, ValuteService.getCountry(percentModel.getCurrencyCode()), IncomeService.getFontStyle(wb, (short) 9));
-            FinanceResultService.addCode(percentModel.getTypeOfCode(), percentModel.getAmountInCur());
+            FinanceResultService.addCode(percentModel.getTypeOfCode(), percentModel.getAmount());
 
         }
         return amount;

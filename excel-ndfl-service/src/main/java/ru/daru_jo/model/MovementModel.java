@@ -14,7 +14,8 @@ public class MovementModel implements CurrencyModel {
     private final Double price;
     private final Double quantity;
     private Double quantityDistributed;
-    private final Double amountInCur;
+    @Setter
+    private Double amountInCur;
     @Setter
     private String currencyCode = "";
     private final String currencyName;

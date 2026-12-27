@@ -7,14 +7,13 @@ import org.apache.poi.xssf.usermodel.XSSFColor;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.*;
-import java.util.Iterator;
 import java.util.Objects;
-import java.util.function.Consumer;
 
 public class ExcelHelper {
     public static Workbook createWorkbook() {
             return new XSSFWorkbook();
     }
+
     public static Workbook readWorkbook(String filename) {
         try {
             return new XSSFWorkbook(new File(filename));
@@ -25,8 +24,6 @@ public class ExcelHelper {
     }
 
     public static Workbook readWorkbookResource(String fileName) {
-
-
         try (InputStream in = ExcelHelper.class.getClassLoader().getResourceAsStream(fileName)) {
 
             return new XSSFWorkbook(Objects.requireNonNull(in));
@@ -52,11 +49,11 @@ public class ExcelHelper {
         }
     }
 
-    public static Sheet getList(Workbook wb, String name) {
+    public static Sheet getSheet(Workbook wb, String name) {
         return wb.getSheet(name);
     }
 
-    public static Sheet getList(Workbook wb, Integer number) {
+    public static Sheet getSheet(Workbook wb, Integer number) {
         return wb.getSheetAt(number);
     }
 
@@ -74,41 +71,78 @@ public class ExcelHelper {
         return sheet;
     }
 
-    public static Row getRow(Sheet sheet, Integer number) {
-        return sheet.getRow(number);
 
-    }
-
-    public static void getUpdateRow(Sheet sheet, Consumer<Row> rowUpdater) {
-        Iterator<Row> rowIter = sheet.rowIterator();
-        while (rowIter.hasNext()) {
-            Row row = rowIter.next();
-            rowUpdater.accept(row);
-        }
-    }
-
-    public static Row createNewRow(Sheet sheet, Integer number) {
-        return sheet.createRow(number);
-    }
-
-    public static Cell getCell(Row row, Integer number) {
-        return row.getCell(number);
-
-    }
-
-    public static void getUpdateCell(Row row, Consumer<Cell> cellUpdater) {
-        Iterator<Cell> cellIter = row.cellIterator();
-        while (cellIter.hasNext()) {
-            Cell cell = cellIter.next();
-            cellUpdater.accept(cell);
-        }
-    }
-
-    public static Cell createNewCell(Row row, Integer number) {
-        return row.createCell(number);
-    }
+//    public static void getUpdateRow(Sheet sheet, Consumer<Row> rowUpdater) {
+//        Iterator<Row> rowIter = sheet.rowIterator();
+//        while (rowIter.hasNext()) {
+//            Row row = rowIter.next();
+//            rowUpdater.accept(row);
+//        }
+//    }
+//
+//    public static void getUpdateCell(Row row, Consumer<Cell> cellUpdater) {
+//        Iterator<Cell> cellIter = row.cellIterator();
+//        while (cellIter.hasNext()) {
+//            Cell cell = cellIter.next();
+//            cellUpdater.accept(cell);
+//        }
+//    }
 
     public static Color getColor(ColorInterface color) {
         return new XSSFColor(new java.awt.Color(color.getRed(), color.getGreen(), color.getBlue()), null);
+    }
+    public static CellStyle getCellStyle(Workbook wb, StyleInterface style) {
+        return getCellStyle(wb, style.getColor(), style.getFont(), style.getPositionText());
+    }
+
+    public static CellStyle getCellStyle(Workbook wb, ColorInterface color, FontInterface font, PositionTextInterface position) {
+        if (position == null) {
+            return getCellStyleColor(wb, getColor(color), getFont(wb,font), null, null, null);
+        } else {
+            return getCellStyleColor(wb, getColor(color), getFont(wb,font), position.getHorizontal(), position.getVertical(), position.getWrapText());
+        }
+    }
+
+    public static CellStyle getCellStyleColor(Workbook wb, Color color, Font font, HorizontalAlignment horizontalAlignment, VerticalAlignment verticalAlignment, Boolean wrapText) {
+        CellStyle cellStyle = wb.createCellStyle();
+        if (color != null) {
+            cellStyle.setFillBackgroundColor(color);
+            cellStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            cellStyle.setFillForegroundColor(color);
+        }
+        if (font != null) {
+
+
+            cellStyle.setFont(font);
+        }
+        if (horizontalAlignment != null) {
+            cellStyle.setAlignment(horizontalAlignment);
+        }
+        if (verticalAlignment != null) {
+            cellStyle.setVerticalAlignment(verticalAlignment);
+        }
+        if (wrapText != null) {
+            cellStyle.setWrapText(wrapText);
+        }
+
+        return cellStyle;
+    }
+    public static Font getFont(Workbook wb, FontInterface font) {
+        return ExcelHelper.getFont(wb, font.getColorNumText(), font.getFontName(), font.getBold(), font.getHeight());
+    }
+    public static Font getFont(Workbook wb, IndexedColors colorNumText, String fontName, Boolean bold, Short height) {
+        Font font = wb.createFont();
+        if (colorNumText != null) {
+            font.setColor(colorNumText.getIndex());
+
+        }
+        if (bold != null) {
+            font.setBold(bold);
+        }
+        if (height != null) {
+            font.setFontHeightInPoints(height);
+        }
+        font.setFontName(fontName);
+        return font;
     }
 }

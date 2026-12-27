@@ -11,7 +11,8 @@ import java.sql.Timestamp;
 public class ExpensesModel implements CurrencyModel {
     private final String description;
     private final Timestamp Timestamp;
-    private final Double amountInCur;
+    @Setter
+    private Double amountInCur;
     private final String currencyName;
     private final String typeOfCode;
     @Setter

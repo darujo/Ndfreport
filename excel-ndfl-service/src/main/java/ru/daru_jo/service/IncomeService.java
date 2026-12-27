@@ -5,7 +5,7 @@ import org.apache.poi.ss.usermodel.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.OrderAccount;
-import ru.daru_jo.helper.ExcelHelper;
+import ru.daru_jo.helper.*;
 import ru.daru_jo.model.ExpensesModel;
 import ru.daru_jo.model.Move;
 import ru.daru_jo.service.db.FinanceResultService;
@@ -106,6 +106,21 @@ public class IncomeService {
 
     }
 
+    public static void addCellFinance(Workbook wb, Row row, Integer cellStart, Double amount, CellStyle style) {
+        Cell cell = row.createCell(cellStart);
+        if (amount == null || amount == 0) {
+            cell.setCellStyle(style);
+            return;
+        }
+
+
+        DataFormat dataFormat = wb.createDataFormat();
+        style.setDataFormat(dataFormat.getFormat("# ##0.00"));
+        cell.setCellStyle(style);
+        cell.setCellValue((double) Math.round(amount * 100) / 100);
+
+    }
+
     public static void addCellPercent(Workbook wb, Row row, Integer cellStart, Double amount, CellStyle style) {
         if (amount == null)
             return;
@@ -135,6 +150,10 @@ public class IncomeService {
         return getCellStyleColor(wb, getFont(wb, null, null, height));
     }
 
+    public static Font getFont(Workbook wb) {
+        return getFont(wb, null);
+    }
+
     public static Font getFont(Workbook wb, Short height) {
         return getFont(wb, null, height);
     }
@@ -143,21 +162,13 @@ public class IncomeService {
         return getFont(wb, null, bold, height);
     }
 
-    public static Font getFont(Workbook wb, IndexedColors colorNumText, Boolean bold, Short height) {
-        Font font = wb.createFont();
-        if (colorNumText != null) {
-            font.setColor(colorNumText.getIndex());
 
-        }
-        if (bold != null) {
-            font.setBold(bold);
-        }
-        if (height != null) {
-            font.setFontHeightInPoints(height);
-        }
-        font.setFontName("Arial");
-        return font;
+
+    public static Font getFont(Workbook wb, IndexedColors colorNumText, Boolean bold, Short height) {
+        return ExcelHelper.getFont(wb, colorNumText, "Arial", bold, height);
     }
+
+
 
     public static CellStyle getCellStyleColor(Workbook wb, Font font) {
         return getCellStyleColor(wb, null, font, null, null, null);
@@ -172,28 +183,7 @@ public class IncomeService {
     }
 
     public static CellStyle getCellStyleColor(Workbook wb, Color color, Font font, HorizontalAlignment horizontalAlignment, VerticalAlignment verticalAlignment, Boolean wrapText) {
-        CellStyle cellStyle = wb.createCellStyle();
-        if (color != null) {
-            cellStyle.setFillBackgroundColor(color);
-            cellStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
-            cellStyle.setFillForegroundColor(color);
-        }
-        if (font != null) {
-
-
-            cellStyle.setFont(font);
-        }
-        if (horizontalAlignment != null) {
-            cellStyle.setAlignment(horizontalAlignment);
-        }
-        if (verticalAlignment != null) {
-            cellStyle.setVerticalAlignment(verticalAlignment);
-        }
-        if (wrapText != null) {
-            cellStyle.setWrapText(wrapText);
-        }
-
-        return cellStyle;
+        return ExcelHelper.getCellStyleColor( wb, color, font, horizontalAlignment, verticalAlignment, wrapText);
     }
 
     @Autowired

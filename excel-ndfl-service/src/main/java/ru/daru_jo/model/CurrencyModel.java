@@ -12,6 +12,7 @@ public interface CurrencyModel {
     void setCourse(Double valUnitRate);
 
     Double getAmountInCur();
+    void setAmountInCur(Double amountInCur);
 
     void setAmount(Double amount);
 }
