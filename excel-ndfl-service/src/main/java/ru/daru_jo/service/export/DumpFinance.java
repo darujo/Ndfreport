@@ -13,6 +13,12 @@ import java.util.List;
 
 @Service
 public class DumpFinance {
+    private Double round0 (Double amount){
+        if (amount== null){
+            return null;
+        }
+        return (double) Math.round(amount);
+    }
 
     public void dump(Workbook wb, Sheet sheet, String year) {
         int rowNum = 0;
@@ -63,9 +69,9 @@ public class DumpFinance {
         listCode = List.of("1010");
         rowNum = addHeadTable(wb, sheet, rowNum, String.format("Доходы в виде дивидендов (код %s) (руб.)", getText(listCode)));
         rowNum = addRow(wb, sheet, rowNum, "Сумма доходов", getAmount(listCode, true));
-        rowNum = addRow(wb, sheet, rowNum, "Сумма налога, уплаченная в ин. государствах", -1 * getAmount(listCode, false));
-        rowNum = addRow(wb, sheet, rowNum, "Сумма налога, уплаченная в ин. государствах, к зачету", getAmount(List.of("credit in"), true));
-        addRowResult(wb, sheet, rowNum, "Сумма налога к уплате в РФ:", getAmount(List.of("payment"), true));
+        rowNum = addRow(wb, sheet, rowNum, "Сумма налога, уплаченная в ин. государствах", round0(getAmount(List.of("DivTax"),true)));
+        rowNum = addRow(wb, sheet, rowNum, "Сумма налога, уплаченная в ин. государствах, к зачету", round0(getAmount(List.of("credit in"), true)));
+        addRowResult(wb, sheet, rowNum, "Сумма налога к уплате в РФ:", round0(getAmount(List.of("payment"), true)));
         sheet.setColumnWidth(0, 90 * 256);
         sheet.setColumnWidth(1, 20 * 256);
 //        sheet.autoSizeColumn(1, true);
@@ -106,7 +112,7 @@ public class DumpFinance {
         CellStyle cellStyle = IncomeService.getCellStyleColor(wb, null, IncomeService.getFont(wb, (short) 9), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, false);
         IncomeService.addCell(row, 0, text, cellStyle);
         cellStyle = IncomeService.getCellStyleColor(wb, null, IncomeService.getFont(wb, (short) 9), HorizontalAlignment.RIGHT, VerticalAlignment.CENTER, false);
-        IncomeService.addCell(wb, row, 1, amount, cellStyle);
+        IncomeService.addCellFinance(wb, row, 1, amount, cellStyle);
         return rowNum;
     }
 
@@ -116,7 +122,7 @@ public class DumpFinance {
         CellStyle cellStyle = IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.FINANCE_TABLE_HEAD_RESULT), IncomeService.getFont(wb, (short) 9), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, false);
         IncomeService.addCell(row, 0, text, cellStyle);
         cellStyle = IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.FINANCE_TABLE_HEAD_RESULT), IncomeService.getFont(wb, (short) 9), HorizontalAlignment.RIGHT, VerticalAlignment.CENTER, false);
-        IncomeService.addCell(wb, row, 1, amount, cellStyle);
+        IncomeService.addCellFinance(wb, row, 1, amount, cellStyle);
         return rowNum;
     }
 

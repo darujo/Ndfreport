@@ -59,12 +59,13 @@ public class ValuteService {
         CursVal cursVal = getCursValAnaUpdate(currencyModel.getCurrencyName(), currencyModel.getTimestamp());
         if (cursVal == null) {
             //todo доделать чтобы валюта была
-            throw new RuntimeException("Эх цб " + currencyModel.getCurrencyName() + " " +  currencyModel.getTimestamp());
+            throw new RuntimeException("Эх цб " + currencyModel.getCurrencyName() + " " + currencyModel.getTimestamp());
         }
         // "currencyCode,course, amount"
         currencyModel.setCurrencyCode(cursVal.getNumCode());
         currencyModel.setCourse(cursVal.getValUnitRate());
-        currencyModel.setAmount(currencyModel.getAmountInCur() * cursVal.getValUnitRate());
+        currencyModel.setAmountInCur((double) Math.round(currencyModel.getAmountInCur() * 100) / 100);
+        currencyModel.setAmount((double) Math.round(currencyModel.getAmountInCur() * cursVal.getValUnitRate() *100) / 100);
     }
 
     public void save(CursVal cursVal) {
@@ -105,7 +106,7 @@ public class ValuteService {
     }
 
     public static String getCountry(String currency) {
-        if ("840".equals(currency)){
+        if ("840".equals(currency)) {
             return "USA";
         }
         return currency;

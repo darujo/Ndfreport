@@ -13,6 +13,12 @@ import java.util.List;
 
 @Service
 public class DumpTax {
+    private Double round0 (Double amount){
+        if (amount== null){
+            return null;
+        }
+        return (double) Math.round(amount);
+    }
 
     public void dump(Workbook wb, Sheet sheet, String year) {
         List<List<String>> listCode = new ArrayList<>();
@@ -81,11 +87,11 @@ public class DumpTax {
                     cellStyle
             );
         }
-        if (listCode.size() > 1) {
+        if (!listCode.isEmpty()) {
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, listCode.size()));
         }
-        CellStyle StyleFirstColum = IncomeService.getCellStyleColor(wb, null, IncomeService.getFont(wb, null), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, true);
-        CellStyle StyleSecondColum = IncomeService.getCellStyleColor(wb, null, IncomeService.getFont(wb, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null);
+        CellStyle StyleFirstColum = IncomeService.getCellStyleColor(wb, null, IncomeService.getFont(wb), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, true);
+        CellStyle StyleSecondColum = IncomeService.getCellStyleColor(wb, null, IncomeService.getFont(wb), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null);
         rowNum = rowNum + 1;
         row = sheet.createRow(rowNum);
         IncomeService.addCell(
@@ -96,7 +102,7 @@ public class DumpTax {
         );
 
         for (int i = 1; i <= listCode.size(); i++) {
-            IncomeService.addCell(
+            IncomeService.addCellFinance(
                     wb,
                     row,
                     i,
@@ -122,7 +128,7 @@ public class DumpTax {
                 StyleFirstColum
         );
         for (int i = 1; i <= listCode.size(); i++) {
-            IncomeService.addCell(
+            IncomeService.addCellFinance(
                     wb,
                     row,
                     i,
@@ -150,11 +156,11 @@ public class DumpTax {
         );
 
         for (int i = 1; i <= listCode.size(); i++) {
-            IncomeService.addCell(
+            IncomeService.addCellFinance(
                     wb,
                     row,
                     i,
-                    getAmount(listCode.get(i - 1), false),
+                    -1* getAmount(listCode.get(i - 1), false),
                     StyleSecondColum
             );
         }
@@ -172,7 +178,7 @@ public class DumpTax {
         for (int i = 1; i <= listCode.size(); i++) {
             double amount = getAmount(listCode.get(i - 1), true) + getAmount(listCode.get(i - 1), false);
             amountAll = amountAll + amount;
-            IncomeService.addCell(
+            IncomeService.addCellFinance(
                     wb,
                     row,
                     i,
@@ -188,7 +194,7 @@ public class DumpTax {
                 "Налоговая база итого",
                 IncomeService.getCellStyleColor(wb, null, IncomeService.getFont(wb, true, (short) 12), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, null)
         );
-        IncomeService.addCell(
+        IncomeService.addCellFinance(
                 wb,
                 row,
                 1,
@@ -206,6 +212,7 @@ public class DumpTax {
         );
 
         double percent = (amountAll > 2400000 ? 2400000 : amountAll) / 100 * 13;
+        percent = round0(percent);
         rowNum = rowNum + 1;
         row = sheet.createRow(rowNum);
         IncomeService.addCell(
@@ -215,7 +222,7 @@ public class DumpTax {
                 StyleFirstColum
         );
 
-        IncomeService.addCell(
+        IncomeService.addCellFinance(
                 wb,
                 row,
                 1,
@@ -224,7 +231,9 @@ public class DumpTax {
         );
 
         double percentAll = percent;
+
         percent = (amountAll < 2400000 ? 0 : amountAll - 2400000) / 100 * 15;
+        percent = round0(percent);
         percentAll = percentAll + percent;
 
         rowNum = rowNum + 1;
@@ -236,7 +245,7 @@ public class DumpTax {
                 StyleFirstColum
         );
 
-        IncomeService.addCell(
+        IncomeService.addCellFinance(
                 wb,
                 row,
                 1,
@@ -254,7 +263,7 @@ public class DumpTax {
         );
 
         percent = getAmount(List.of("credit in"), true);
-        IncomeService.addCell(
+        IncomeService.addCellFinance(
                 wb,
                 row,
                 1,
@@ -272,7 +281,7 @@ public class DumpTax {
                 StyleFirstColum
         );
 
-        IncomeService.addCell(
+        IncomeService.addCellFinance(
                 wb,
                 row,
                 1,
@@ -297,7 +306,7 @@ public class DumpTax {
                 "Итого к уплате",
                 IncomeService.getCellStyleColor(wb, null, IncomeService.getFont(wb, true, (short) 12), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, null)
         );
-        IncomeService.addCell(
+        IncomeService.addCellFinance(
                 wb,
                 row,
                 1,

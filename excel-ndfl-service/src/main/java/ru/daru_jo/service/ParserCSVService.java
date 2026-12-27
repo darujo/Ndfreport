@@ -63,10 +63,10 @@ public class ParserCSVService {
         if (nextRecord.length > 3) {
             if (nextRecord[0].equals("Сделки") || nextRecord[0].equals("Trades")) {
                 if (nextRecord[2].equals("Order")) {
-                    saveRevenue(orderAccount, nextRecord);
+                    return saveRevenue(orderAccount, nextRecord);
                 } else if (nextRecord[2].equals("ClosedLot")) {
-                    saveExpenditure(orderAccount, nextRecord);
-                    return 1;
+                    return saveExpenditure(orderAccount, nextRecord);
+
                 }
             } else if (nextRecord[0].equals("Statement")
                     && nextRecord[1].equals("Data")
@@ -87,17 +87,17 @@ public class ParserCSVService {
                 }
             } else if (nextRecord[0].equals("Проценты по облигациям: получено") || nextRecord[0].equals("Bond Interest Received")) {
                 if (checkOperationType(OperationType.COUPON_PAYMENT, nextRecord, 4)) {
-                    saveCoupon(orderAccount, nextRecord);
+                    return saveCoupon(orderAccount, nextRecord);
                 }
 
                 if (checkOperationType(OperationType.COUPON_NKD, nextRecord, 4)) {
-                    saveNKDCoupon(orderAccount, nextRecord, OperationType.COUPON_NKD);
+                    return saveNKDCoupon(orderAccount, nextRecord, OperationType.COUPON_NKD);
                 }
 
 
             } else if (nextRecord[0].equals("Выплаченные проценты по облигациям") || nextRecord[0].equals("Bond Interest Paid")) {
                 if (checkOperationType(OperationType.COUPON_NKD_MINUS, nextRecord, 4)) {
-                    saveNKDCoupon(orderAccount, nextRecord, OperationType.COUPON_NKD_MINUS);
+                    return saveNKDCoupon(orderAccount, nextRecord, OperationType.COUPON_NKD_MINUS);
                 }
             } else if (nextRecord[0].equals("Dividends")) {
                 if (nextRecord[1].equals("Header")
@@ -108,25 +108,25 @@ public class ParserCSVService {
                 ) {
                     loadDividend.set(nextRecord.length < 7 || !nextRecord[6].equals("Code"));
                 } else if (loadDividend.get() && !nextRecord[4].isBlank()) {
-                    saveDividend(orderAccount, nextRecord);
+                    return saveDividend(orderAccount, nextRecord);
                 }
 
             } else if (nextRecord[0].equals("Withholding Tax")) {
                 if (!nextRecord[4].isBlank() && !nextRecord[4].equals("Description")) {
-                    saveDividendTax(orderAccount, nextRecord);
+                    return saveDividendTax(orderAccount, nextRecord);
                 }
             } else if (nextRecord[0].equals("Corporate Actions")) {
-                saveCorporateAction(orderAccount, nextRecord);
+                return saveCorporateAction(orderAccount, nextRecord);
             } else if (nextRecord[0].equals("Interest")) {
-                saveInterest(orderAccount, nextRecord);
+                return saveInterest(orderAccount, nextRecord);
             } else if (nextRecord[0].equals("Fees")) {
-                saveFees(orderAccount, nextRecord);
+                return saveFees(orderAccount, nextRecord);
             } else if (nextRecord[0].equals("Broker Interest Paid")) {
-                saveBrokerInterestPaid(orderAccount, nextRecord);
+                return saveBrokerInterestPaid(orderAccount, nextRecord);
             } else if (nextRecord[0].equals("Transaction Fees")) {
-                saveTransactionFees(orderAccount, nextRecord);
+                return saveTransactionFees(orderAccount, nextRecord);
             } else if (nextRecord[0].equals("CYEP/Broker Fees")) {
-                saveCYEP(orderAccount, nextRecord);
+                return saveCYEP(orderAccount, nextRecord);
             }
         }
         return 0;
@@ -139,7 +139,7 @@ public class ParserCSVService {
      * Transaction Fees,Data  ,              ,        ,                      ,      ,UK Stamp Tax,        ,           ,-7.48105,
      */
 
-    private void saveTransactionFees(OrderAccount orderAccount, String[] record) {
+    private int saveTransactionFees(OrderAccount orderAccount, String[] record) {
         if (record[2].equals("Stocks")) {
             Expenses expenses = new Expenses(
                     record[6],
@@ -150,7 +150,9 @@ public class ParserCSVService {
                     OperationType.EXPENSES_TRANSACTION_FEES.toString());
             expensesService.save(expenses);
             printRecord(record);
+            return 1;
         }
+        return 0;
     }
 
     /**
@@ -159,10 +161,10 @@ public class ParserCSVService {
      * CYEP/Broker Fees,Data  ,EUR         ,2024-01-04,EUR CYEP Income for Dec-2023,4.36     ,
      * CYEP/Broker Fees,Data  ,Total       ,          ,                            ,51.25    ,
      * CYEP/Broker Fees,Data  ,Total in USD,          ,                            ,55.556553,
-     * CYEP/Broker Fees,Notes ,"Irish tax rules will apply to CYEP payments paid to you by Interactive Brokers Ireland Limited (""IBIE"") following the merger between IBIE and Interactive Brokers Central Europe Zrt. (""IBCE""). IBIE may be required to withhold tax on such payments. For the avoidance of doubt, these rules apply to all CYEP payments paid by IBIE, including those paid in respect of income accrued at IBCE prior to the date the merger takes effect. For more info on the merger, please visit "
+     * CYEP/Broker Fees,Notes ,Irish tax rules will apply to CYEP payments paid to you by Interactive Brokers Ireland Limited ("IBIE") following the merger between IBIE and Interactive Brokers Central Europe Zrt. ("IBCE"). IBIE may be required to withhold tax on such payments. For the avoidance of doubt, these rules apply to all CYEP payments paid by IBIE, including those paid in respect of income accrued at IBCE prior to the date the merger takes effect. For more info on the merger, please visit
      * */
 
-    private void saveCYEP(OrderAccount orderAccount, String[] record) {
+    private int saveCYEP(OrderAccount orderAccount, String[] record) {
         if (record[1].equals("Data") &&
                 !record[2].startsWith("Total")
         ) {
@@ -176,7 +178,9 @@ public class ParserCSVService {
                     OperationType.INTEREST_CYEP_FEES.toString());
             percentService.save(percent);
             printRecord(record);
+            return 1;
         }
+        return 0;
     }
 
 
@@ -186,7 +190,7 @@ public class ParserCSVService {
      * Broker Interest Paid,Data  ,EUR     ,2022-01-05,EUR Debit Interest for Dec-2021,-34.76,,,,,,,,,,,,
      */
 
-    private void saveBrokerInterestPaid(OrderAccount orderAccount, String[] record) {
+    private int saveBrokerInterestPaid(OrderAccount orderAccount, String[] record) {
         if (!record[2].startsWith("Total")
                 && !record[1].equals("Header")) {
             Expenses expenses = new Expenses(
@@ -198,7 +202,9 @@ public class ParserCSVService {
                     OperationType.EXPENSES_INTEREST_PAID.toString());
             expensesService.save(expenses);
             printRecord(record);
+            return 1;
         }
+        return 0;
     }
 
     /**
@@ -208,16 +214,13 @@ public class ParserCSVService {
      * Fees,Data  ,Other Fees,USD     ,2022-01-04,K******2K:Global Snapshot for Dec 2021,0.03
      */
 
-    private void saveFees(OrderAccount orderAccount, String[] record) {
-
-
+    private int saveFees(OrderAccount orderAccount, String[] record) {
 
             if (!record[6].equals("Amount")
                     && !record[2].startsWith("Total")
                     && !record[1].startsWith("Notes")) {
 
                 double amount = parsDouble(record[6]);
-
                 if (amount > 0) {
                     Percent percent = new Percent(
                             null,
@@ -229,6 +232,7 @@ public class ParserCSVService {
                             OperationType.INTEREST_FEES.toString());
                     percentService.save(percent);
                     printRecord(record);
+                    return 1;
                 } else if (amount < 0) {
                     Expenses expenses = new Expenses(
                             record[5],
@@ -239,9 +243,10 @@ public class ParserCSVService {
                             OperationType.EXPENSES_FEES.toString());
                     expensesService.save(expenses);
                     printRecord(record);
+                    return 1;
                 }
             }
-
+        return 0;
     }
 
     /**
@@ -250,7 +255,7 @@ public class ParserCSVService {
      * Interest,Data  ,EUR     ,2022-01-05,EUR Debit Interest for Dec-2021,-34.76
      */
 
-    private void saveInterest(OrderAccount orderAccount, String[] record) {
+    private int saveInterest(OrderAccount orderAccount, String[] record) {
         if (!record[2].startsWith("Total")
                 && !record[1].startsWith("Header")
                 && !record[4].startsWith("Purchase Accrued Interest ")
@@ -267,7 +272,9 @@ public class ParserCSVService {
                     OperationType.INTEREST.toString());
             percentService.save(percent);
             printRecord(record);
+            return 1;
         }
+        return 0;
     }
 
     /**
@@ -277,21 +284,22 @@ public class ParserCSVService {
      * Corporate Actions,Data  ,Bonds         ,USD     ,Closed Lot:,2022-03-14            ,Basis: 2044.56                                                                                                                 ,2000    ,        ,     ,-44.56      ,LT
      */
 
-    private String bondCode;
+    private final ThreadLocal<String> bondCode = new ThreadLocal<>();
 
-    private void saveCorporateAction(OrderAccount orderAccount, String[] record) {
+    private int saveCorporateAction(OrderAccount orderAccount, String[] record) {
         if (record[2].equals("Bonds")) {
             if (record[6].contains("Full Call / Early Redemption")) {
-                bondCode = saveBondFullCall(orderAccount, record);
+                return saveBondFullCall(orderAccount, record);
             } else if (record[4].equals("Closed Lot:")) {
-                saveBondClosedLot(orderAccount, bondCode, record);
+                return saveBondClosedLot(orderAccount, bondCode.get(), record);
             } else {
-                bondCode = null;
+                bondCode.remove();
             }
         }
+        return 0;
     }
 
-    private void saveBondClosedLot(OrderAccount orderAccount, String bondCode, String[] record) {
+    private int saveBondClosedLot(OrderAccount orderAccount, String bondCode, String[] record) {
         Bond bond = new Bond(
                 null,
                 bondCode,
@@ -304,9 +312,10 @@ public class ParserCSVService {
         );
         bondService.save(bond);
         printRecord(record);
+        return 1;
     }
 
-    private String saveBondFullCall(OrderAccount orderAccount, String[] record) {
+    private int saveBondFullCall(OrderAccount orderAccount, String[] record) {
         String code = getCodeBondFull(record[6]);
         Bond bond = new Bond(
                 null,
@@ -319,7 +328,8 @@ public class ParserCSVService {
         );
         bondService.save(bond);
         printRecord(record);
-        return code;
+        bondCode.set(code);
+        return 1;
     }
 
     /**
@@ -328,7 +338,7 @@ public class ParserCSVService {
      *                     Dividends,Header,Currency,Date,Description,Amount
      *                     0        ,1     ,2       ,3   ,4          ,5
      */
-    private void saveDividend(OrderAccount orderAccount, String[] record) {
+    private int saveDividend(OrderAccount orderAccount, String[] record) {
         Dividend dividend = new Dividend(
                 null,
                 getCodeDividend(record[4]),
@@ -339,24 +349,28 @@ public class ParserCSVService {
                 orderAccount);
         dividendService.save(dividend);
         printRecord(record);
+        return 1;
     }
 
     /**
      * @param orderAccount заказ
      * @param record       массив
-     *                     Withholding Tax,Header,Currency,Date,Description,Amount,Code
-     *                     0              ,1     ,2       ,3   ,4          ,5     ,6
+     *                     Withholding Tax,Header,Currency,Date      ,Description                                                 ,Amount,Code
+     *                     0              ,1     ,2       ,3         ,4                                                           ,5     ,6
+     *                     Withholding Tax,Data  ,USD     ,2025-03-17,GOOG(US02079K1079) Cash Dividend USD 0.20 per Share - US Tax,-36.09,
+     *                     Withholding Tax,Data  ,EUR     ,2024-08-05,Withholding @ 20% on CYEP Income for Jul-2024               ,-3.1  ,
      */
-    private void saveDividendTax(OrderAccount orderAccount, String[] record) {
+    private int saveDividendTax(OrderAccount orderAccount, String[] record) {
         DividendTax dividendTax = new DividendTax(
                 null,
-                record[4],
+                getCodeDividendTax(record[4]),
                 getDateForDate(record[3]),
                 parsDouble(record[5]),
                 record[2],
                 orderAccount);
         dividendTaxService.save(dividendTax);
         printRecord(record);
+        return 1;
     }
 
     private String getCodeDividend(String s) {
@@ -367,6 +381,16 @@ public class ParserCSVService {
         } catch (StringIndexOutOfBoundsException e) {
             log.error(s, e);
             throw e;
+        }
+    }
+
+    private String getCodeDividendTax(String s) {
+        try {
+
+
+            return s.substring( /*s.indexOf("(") + 1*/ 0, s.indexOf(")") + 1);
+        } catch (StringIndexOutOfBoundsException e) {
+            return s;
         }
     }
 
@@ -382,7 +406,7 @@ public class ParserCSVService {
      *                     0                               ,1     ,2       ,3   ,4          ,5     ,6
      */
 
-    private void saveCoupon(OrderAccount orderAccount, String[] record) {
+    private int saveCoupon(OrderAccount orderAccount, String[] record) {
         String code = getCodeCoupon(record[4]);
         code = getCodeBeforeDate(code);
         Bond coupon = new Bond
@@ -396,9 +420,10 @@ public class ParserCSVService {
 
         bondService.save(coupon);
         printRecord(record);
+        return 1;
     }
 
-    private void saveNKDCoupon(OrderAccount orderAccount, String[] record, OperationType operationType) {
+    private int saveNKDCoupon(OrderAccount orderAccount, String[] record, OperationType operationType) {
         Bond bond = new Bond
                 (null,
                         record[4],
@@ -410,6 +435,7 @@ public class ParserCSVService {
 
         bondService.save(bond);
         printRecord(record);
+        return 1;
     }
 
 //    private void saveNKDCoupon(OrderAccount orderAccount, String[] record, OperationType operationType) {
@@ -442,9 +468,9 @@ public class ParserCSVService {
      *                     0,     1,     2,                3,             4,       5,     6,        7,       8,       9,       10,      11,      12,            13,          14,     15,
      *
      */
-    private void saveRevenue(OrderAccount orderAccount, String[] record) {
+    private int saveRevenue(OrderAccount orderAccount, String[] record) {
         if (!record[8].startsWith("-")) {
-            return;
+            return 0;
         }
         try {
             AssetType assetType = AssetType.valueOf(record[3]);
@@ -462,12 +488,14 @@ public class ParserCSVService {
                     orderAccount);
             revenueService.save(revenue);
             printRecord(record);
+            return 1;
         } catch (NumberFormatException e) {
             printRecordError(record);
             System.out.println();
             log.error(e.getMessage(), e);
 
         }
+        return 0;
     }
 
     /**
@@ -478,7 +506,7 @@ public class ParserCSVService {
      *                     0,     1,     2,                3,             4,       5,     6,        7,       8,       9,       10,      11,      12,            13,          14,     15,
      *
      */
-    private void saveExpenditure(OrderAccount orderAccount, String[] record) {
+    private int saveExpenditure(OrderAccount orderAccount, String[] record) {
         // Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Exchange,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code,
         // 0,     1,     2,                3,             4,       5,     6,        7,       8,       9,       10,      11,      12,            13,          14,     15,
         try {
@@ -495,12 +523,14 @@ public class ParserCSVService {
                     orderAccount);
             expenditureService.save(expenditure);
             printRecord(record);
+            return 1;
         } catch (Exception e) {
             printRecordError(record);
             System.out.println();
             log.error(e.getMessage(), e);
 
         }
+        return 0;
     }
 
     private static void printRecordError(String[] record) {
