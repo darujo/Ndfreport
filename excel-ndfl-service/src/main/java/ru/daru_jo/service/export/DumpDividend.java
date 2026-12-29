@@ -10,14 +10,14 @@ import ru.daru_jo.entity.Dividend;
 
 import ru.daru_jo.entity.DividendTax;
 import ru.daru_jo.entity.OrderAccount;
-import ru.daru_jo.helper.ExcelHelper;
+import ru.daru_jo.helper.StyleSaver;
 import ru.daru_jo.model.*;
 import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.DividendService;
 import ru.daru_jo.service.db.DividendTaxService;
 import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.db.ValuteService;
-import ru.daru_jo.type.ColorImp;
+import ru.daru_jo.type.StyleImp;
 
 import java.sql.Timestamp;
 import java.util.*;
@@ -57,7 +57,7 @@ public class DumpDividend {
                 row,
                 0,
                 String.format("Раздел 2. Доходы по дивидендам за период 01.01.%s - 31.12.%s", year, year),
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.HEAD), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null)
+                StyleSaver.getStyle(wb, StyleImp.HEAD)
         );
 
         sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 15));
@@ -97,20 +97,24 @@ public class DumpDividend {
         rowNum.incrementAndGet();
         Row row = sheet.createRow(rowNum.incrementAndGet());
 
-        CellStyle cellStyleResult = IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9));
+        CellStyle cellStyleResult = StyleSaver.getStyle(wb, StyleImp.RESULT);
         IncomeService.addCell(row,
                 0,
                 String.format("Дивиденды, полученные в Interactive Brokers %s в валюте %s", account, currency),
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
+                StyleSaver.getStyle(wb,StyleImp.CATEGORY)
+        );
 
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 15));
         AtomicReference<Double> amount = new AtomicReference<>(0d);
         AtomicReference<Double> amountTax = new AtomicReference<>(0d);
+        AtomicReference<Double> amountPay = new AtomicReference<>(0d);
         dateCodeDividendModelMap.keySet().forEach(timestamp -> {
             ResultRow resultRow = new ResultRow(rowNum.incrementAndGet());
             dumpDate(wb, sheet, rowNum, currency, dateCodeDividendModelMap.get(timestamp), lim, resultRow);
             amount.set(amount.get() + resultRow.getRevenueAmount());
             amountTax.set(amountTax.get() + resultRow.getExpenditureAmount());
+            amountPay.set(amountPay.get() +resultRow.getPayAmount() );
+
         });
 
         rowNum.incrementAndGet();
@@ -140,7 +144,7 @@ public class DumpDividend {
                 wb,
                 row,
                 15,
-                amount.get() * 0.13 - amountTax.get(),
+                amountPay.get(),
                 cellStyleResult);
     }
 
@@ -156,7 +160,7 @@ public class DumpDividend {
                 row,
                 0,
                 code + " (код страны " + currency + ")",
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_HEAD), IncomeService.getFont(wb, true, (short) 9))
+                StyleSaver.getStyle(wb,StyleImp.TABLE_HEAD)
         );
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 15));
 
@@ -165,14 +169,14 @@ public class DumpDividend {
                 row,
                 0,
                 "Доход",
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.DIVIDEND_REVENUE), IncomeService.getFont(wb, (short) 9))
+                StyleSaver.getStyle(wb, StyleImp.REVENUE)
         );
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 6));
         IncomeService.addCell(
                 row,
                 7,
                 "Налог удержан",
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.DIVIDEND_EXPENDITURE), IncomeService.getFont(wb, (short) 9))
+                StyleSaver.getStyle(wb, StyleImp.EXPENDITURE)
         );
 
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 7, 11));
@@ -180,20 +184,20 @@ public class DumpDividend {
                 row,
                 12,
                 "Расчет налога в РФ (в рублях)",
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.DIVIDEND_RF), IncomeService.getFont(wb, (short) 9))
+                StyleSaver.getStyle(wb, StyleImp.DIVIDEND_RF)
         );
 
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 12, 15));
 
-        IncomeService.createHead(sheet, rowNum.incrementAndGet(), 0, HEAD_REVENUE, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.DIVIDEND_COLUMN_HEAD_REVENUE), IncomeService.getFont(wb, (short) 9), null, null, true));
-        IncomeService.createHead(sheet, rowNum.get(), 7, HEAD_EXPENDITURE, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.DIVIDEND_COLUMN_HEAD_EXPENDITURE), IncomeService.getFont(wb, (short) 9), null, null, true));
-        IncomeService.createHead(sheet, rowNum.get(), 12, HEAD_RF, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.DIVIDEND_COLUMN_HEAD_RF), IncomeService.getFont(wb, (short) 9), null, null, true));
+        IncomeService.createHead(sheet, rowNum.incrementAndGet(), 0, HEAD_REVENUE, StyleSaver.getStyle(wb, StyleImp.COLUMN_HEAD_REVENUE));
+        IncomeService.createHead(sheet, rowNum.get(), 7, HEAD_EXPENDITURE, StyleSaver.getStyle(wb, StyleImp.COLUMN_HEAD_REVENUE));
+        IncomeService.createHead(sheet, rowNum.get(), 12, HEAD_RF, StyleSaver.getStyle(wb,StyleImp.DIVIDEND_COLUMN_HEAD_RF));
         Double amount = dumpDividendRevenue(wb, sheet, rowNum.incrementAndGet(), dividendModel.getDividendRevenueModel());
         dumpDividendTax(wb, sheet, rowNum.get(), dividendModel);
 
-        Double amountTax = dumpDividendFR(wb, sheet, rowNum, dividendModel, lim);
+        dumpDividendFR(wb, sheet, rowNum, dividendModel, lim,resultRow);
         resultRow.setRevenueAmount(resultRow.getRevenueAmount() + amount);
-        resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + amountTax);
+//        resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + amountTax);
     }
 
 
@@ -262,13 +266,13 @@ public class DumpDividend {
         FinanceResultService.addCode("DivTax", dividendTaxModel.getAmount());
     }
 
-    private Double dumpDividendFR(Workbook wb, Sheet sheet, AtomicInteger rowNum, DividendModel dividendModel, AtomicReference<Double> taxLimit) {
+    private void dumpDividendFR(Workbook wb, Sheet sheet, AtomicInteger rowNum, DividendModel dividendModel, AtomicReference<Double> taxLimit,ResultRow resultRow) {
         DividendTaxModel dividendTaxModel = dividendModel.getDividendTaxModel();
         double amount = dividendModel.getDividendRevenueModel().getAmount();
         double taxPay13 = 0.0;
         double taxPay = 0.0;
         Row rowRes = null;
-
+        double tax =0.0;
         if (taxLimit.get() > 0) {
             int cellStartRow = 12;
             Row row = sheet.getRow(rowNum.get());
@@ -295,7 +299,7 @@ public class DumpDividend {
                 taxPay = round0(taxPay);
                 IncomeService.addCell(wb, row, cellStartRow, taxPay, IncomeService.getFontStyle(wb, (short) 9));
                 FinanceResultService.addCode("credit in", taxPay);
-                double tax = taxPay13 - taxPay;
+                tax = taxPay13 - taxPay;
                 cellStartRow++;
                 IncomeService.addCell(wb, row, cellStartRow, round0(tax), IncomeService.getFontStyle(wb, (short) 9));
                 FinanceResultService.addCode("payment", tax);
@@ -336,7 +340,7 @@ public class DumpDividend {
             taxPay = round0(taxPay);
             IncomeService.addCell(wb, rowRes, cellStartRow, taxPay, IncomeService.getFontStyle(wb, (short) 9));
             FinanceResultService.addCode("credit in", taxPay);
-            double tax = taxPay13 + taxPay15 - taxPay;
+            tax = taxPay13 + taxPay15 - taxPay;
             cellStartRow++;
             tax = round0(tax);
             IncomeService.addCell(wb, rowRes, cellStartRow, round0(tax), IncomeService.getFontStyle(wb, (short) 9));
@@ -347,7 +351,10 @@ public class DumpDividend {
         taxLimit.set(taxLimit.get() - dividendModel.getDividendRevenueModel().
 
                 getAmount());
-        return taxPay;
+        resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + taxPay);
+        resultRow.setPayAmount(resultRow.getPayAmount() + tax);
+
+
     }
 
     private Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> addDividend(List<OrderAccount> orderAccountList, Map<String, List<ExpensesModel>> mapExpenses) {

@@ -3,10 +3,10 @@ package ru.daru_jo.service.export;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.springframework.stereotype.Service;
-import ru.daru_jo.helper.ExcelHelper;
+import ru.daru_jo.helper.StyleSaver;
 import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.FinanceResultService;
-import ru.daru_jo.type.ColorImp;
+import ru.daru_jo.type.StyleImp;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +28,7 @@ public class DumpTax {
                 row,
                 0,
                 String.format("Налоговый лист за период 01.01.%s - 31.12.%s ", year, year),
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TAX_HEAD_ONE), IncomeService.getFont(wb, IndexedColors.WHITE, true, (short) 14), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null)
+                StyleSaver.getStyle(wb,StyleImp.TAX_HEAD_ONE)
         );
 
 //        rowNum = rowNum + 1;
@@ -42,7 +42,7 @@ public class DumpTax {
 //        sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, 1, 4));
         rowNum = rowNum + 1;
         row = sheet.createRow(rowNum);
-        CellStyle cellStyle = IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TAX_HEAD_THREE), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, true);
+        CellStyle cellStyle = StyleSaver.getStyle(wb,StyleImp.TAX_HEAD_THREE);
         List<String> list = List.of("1010");
         int cellNum = 0;
         if (FinanceResultService.getAvailCode(list)) {
@@ -177,14 +177,16 @@ public class DumpTax {
         double amountAll = 0;
         for (int i = 1; i <= listCode.size(); i++) {
             double amount = getAmount(listCode.get(i - 1), true) + getAmount(listCode.get(i - 1), false);
-            amountAll = amountAll + amount;
-            IncomeService.addCellFinance(
-                    wb,
-                    row,
-                    i,
-                    amount,
-                    StyleSecondColum
-            );
+            if(amount > 0) {
+                amountAll = amountAll + amount;
+                IncomeService.addCellFinance(
+                        wb,
+                        row,
+                        i,
+                        amount,
+                        StyleSecondColum
+                );
+            }
         }
         rowNum = rowNum + 1;
         row = sheet.createRow(rowNum);

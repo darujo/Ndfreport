@@ -2,10 +2,12 @@ package ru.daru_jo.type;
 
 import lombok.Getter;
 
+import java.util.Locale;
+
 @Getter
 public enum AssetType {
     //Фондовый рынок: ценные бумаги, обращающиеся на рынке
-    Stocks(DealType.FOND,
+    STOCKS(DealType.FOND,
             "Stocks",
             "Акции",
             1530,
@@ -13,7 +15,7 @@ public enum AssetType {
             201,
             201,
             201),
-    Bonds(DealType.FOND,
+    BONDS(DealType.FOND,
             "Bonds",
             "Облигации",
             1530,
@@ -21,7 +23,7 @@ public enum AssetType {
             201,
             201,
             201),
-    Funds(DealType.FOND,
+    EXCHANGE_TRADED_FUNDS(DealType.FOND,
             "Exchange-Traded Funds",
             "Биржевые фонды",
             1530,
@@ -29,7 +31,7 @@ public enum AssetType {
             201,
             201,
             201),
-    MutualFunds(DealType.FOND,
+    MUTUAL_FUNDS(DealType.FOND,
             "Mutual Funds",
             "Паевые инвестиционные фонды",
             1530,
@@ -38,7 +40,7 @@ public enum AssetType {
             201,
             201),
     //    Валюта, металлы, товары (Interactive Brokers + номер счета)
-    Forex(DealType.CURRENCY,
+    FOREX(DealType.CURRENCY,
             "Forex",
             "Forex",
             1520,
@@ -47,23 +49,32 @@ public enum AssetType {
             903,
             903),
     //Производные финансовые инструменты, обращающиеся на рынке (ПФИ на акции и индексы)
-    Options(DealType.INDEX,
+    EQUITY_AND_INDEX_OPTIONS(DealType.INDEX,
             "Equity and Index Options",
-            "опционы на акции и индексы",
+            "Опционы на акции и индексы",
             1532,
             206,
             206,
             206,
             206),
     //ПФИ, не обращающиеся на рынке
-    Warrants(DealType.PIF,
+    WARRANTS(DealType.PIF,
             "Warrants",
             "Варранты",
             1533,
             220,
             220,
             220,
-            220);
+            220),
+    FUTURES(DealType.PIF,
+            "Futures",
+            "Фьючерсы",
+            1535,
+            207,
+            207,
+            207,
+            207)
+    ;
     private final DealType type;
     private final String assetCategory;
     private final String name;
@@ -82,6 +93,10 @@ public enum AssetType {
         this.commissionBuy = commissionBuy;
         this.commissionSale = commissionSale;
         this.generalExpenses = generalExpenses;
+    }
+
+    public static AssetType getAssert(String name){
+        return AssetType.valueOf(name.replace(" ","_").replace("-","_").toUpperCase(Locale.ROOT));
     }
 
 }

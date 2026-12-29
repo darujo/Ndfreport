@@ -7,15 +7,19 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.*;
 import ru.daru_jo.service.db.*;
+import ru.daru_jo.service.pars.Fees;
 import ru.daru_jo.type.AssetType;
 import ru.daru_jo.type.OperationType;
 
 import java.io.Reader;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -31,11 +35,13 @@ public class ParserCSVService {
     private final ThreadLocal<String> delimDouble = new ThreadLocal<>();
     ThreadLocal<Boolean> loadDividend = new ThreadLocal<>();
 
+
     @Transactional
     public int readDataLineByLine(OrderAccount orderAccount, Reader reader, String delimDouble) {
         loadDividend.set(false);
         orderAccount.setError(null);
         this.delimDouble.set(delimDouble);
+        Map<String, Map<Timestamp, Fees>> mapFees = new HashMap<>();
         int count = 0;
         try {
             CSVReader csvReader = new CSVReader(reader);
@@ -43,7 +49,7 @@ public class ParserCSVService {
             // we are going to read data line by line
             while ((nextRecord = csvReader.readNext()) != null) {
                 try {
-                    count = count + parserLine(orderAccount, nextRecord);
+                    count = count + parserLine(orderAccount, nextRecord, mapFees);
                 } catch (Exception e) {
                     orderAccount.setError(e.getMessage());
                     orderAccountService.save(orderAccount);
@@ -61,11 +67,18 @@ public class ParserCSVService {
             log.error(e.getMessage(), e);
             orderAccountService.save(orderAccount);
         }
+        mapFees
+                .values()
+                .forEach(timestampFeesMap ->
+                        timestampFeesMap
+                                .values()
+                                .forEach(fees -> saveFees(orderAccount, fees)));
+
         return count;
     }
 
 
-    private int parserLine(OrderAccount orderAccount, String[] nextRecord) {
+    private int parserLine(OrderAccount orderAccount, String[] nextRecord, Map<String, Map<Timestamp, Fees>> mapFees) {
 
         if (nextRecord.length > 3) {
             if (nextRecord[0].equals("Сделки") || nextRecord[0].equals("Trades")) {
@@ -127,7 +140,7 @@ public class ParserCSVService {
             } else if (nextRecord[0].equals("Interest")) {
                 return saveInterest(orderAccount, nextRecord);
             } else if (nextRecord[0].equals("Fees")) {
-                return saveFees(orderAccount, nextRecord);
+                return saveFees(nextRecord, mapFees);
             } else if (nextRecord[0].equals("Broker Interest Paid")) {
                 return saveBrokerInterestPaid(orderAccount, nextRecord);
             } else if (nextRecord[0].equals("Transaction Fees")) {
@@ -169,7 +182,8 @@ public class ParserCSVService {
      * CYEP/Broker Fees,Data  ,Total       ,          ,                            ,51.25    ,
      * CYEP/Broker Fees,Data  ,Total in USD,          ,                            ,55.556553,
      * CYEP/Broker Fees,Notes ,Irish tax rules will apply to CYEP payments paid to you by Interactive Brokers Ireland Limited ("IBIE") following the merger between IBIE and Interactive Brokers Central Europe Zrt. ("IBCE"). IBIE may be required to withhold tax on such payments. For the avoidance of doubt, these rules apply to all CYEP payments paid by IBIE, including those paid in respect of income accrued at IBCE prior to the date the merger takes effect. For more info on the merger, please visit
-     * */
+     *
+     */
 
     private int saveCYEP(OrderAccount orderAccount, String[] record) {
         if (record[1].equals("Data") &&
@@ -220,40 +234,81 @@ public class ParserCSVService {
      * Fees,Data  ,Other Fees,USD     ,2022-01-04,K******2K:Global Snapshot for Dec 2021,-0.03
      * Fees,Data  ,Other Fees,USD     ,2022-01-04,K******2K:Global Snapshot for Dec 2021,0.03
      */
+    private int saveFees(String[] record, Map<String, Map<Timestamp, Fees>> mapFees) {
+        if (!record[6].equals("Amount")
+                && !record[2].startsWith("Total")
+                && !record[1].startsWith("Notes")) {
 
-    private int saveFees(OrderAccount orderAccount, String[] record) {
+            double amount = parsDouble(record[6]);
+            if (addFees(mapFees, record[5], getDateForDate(record[4]), amount, record[3])) {
+                printRecord(record);
+            } else {
+                printRecordError(record);
+            }
+            return 1;
+        }
+        return 0;
+    }
 
-            if (!record[6].equals("Amount")
-                    && !record[2].startsWith("Total")
-                    && !record[1].startsWith("Notes")) {
+    private boolean addFees(Map<String, Map<Timestamp, Fees>> mapFees, String code, Timestamp date, double amount, String currency) {
+        String codeSave = code.replace("Cancel[", "").replace("]", "").toLowerCase();
+        Map<Timestamp, Fees> dateFeesMap = mapFees.computeIfAbsent(codeSave, s -> new HashMap<>());
 
-                double amount = parsDouble(record[6]);
-                if (amount > 0) {
-                    Percent percent = new Percent(
-                            null,
-                            record[5],
-                            getDateForDate(record[4]),
-                            amount,
-                            record[3],
-                            orderAccount,
-                            OperationType.INTEREST_FEES.toString());
-                    percentService.save(percent);
-                    printRecord(record);
-                    return 1;
-                } else if (amount < 0) {
-                    Expenses expenses = new Expenses(
-                            record[5],
-                            getDateForDate(record[4]),
-                            amount,
-                            record[3],
-                            orderAccount,
-                            OperationType.EXPENSES_FEES.toString());
-                    expensesService.save(expenses);
-                    printRecord(record);
-                    return 1;
+        if (code.startsWith("Cancel")) {
+            boolean flag = false;
+            for (Fees feesSave : dateFeesMap.values()) {
+                for (Double amountSave : feesSave.getDoubleList()) {
+                    if (amountSave.equals(-1 * amount)) {
+                        feesSave.addAmount(amount);
+                        flag = true;
+                        break;
+                    }
+                }
+                if (flag) {
+                    break;
                 }
             }
-        return 0;
+            if (!flag) {
+                Fees fees = new Fees(code, date, amount, currency);
+                dateFeesMap.put(date, fees);
+            }
+            return flag;
+        }
+        Fees fees = dateFeesMap.get(date);
+        if (fees == null) {
+            fees = new Fees(code, date, amount, currency);
+            dateFeesMap.put(date, fees);
+        } else {
+            fees.addAmount(amount);
+        }
+        return true;
+
+    }
+
+    private void saveFees(OrderAccount orderAccount, Fees fees) {
+        double amount = fees.getAmount();
+        if (amount > 0) {
+            Percent percent = new Percent(
+                    null,
+                    fees.getCode(),
+                    fees.getDate(),
+                    amount,
+                    fees.getCurrency(),
+                    orderAccount,
+                    OperationType.INTEREST_FEES.toString());
+            percentService.save(percent);
+        } else if (amount < 0) {
+            Expenses expenses = new Expenses(
+                    fees.getCode(),
+                    fees.getDate(),
+                    amount,
+                    fees.getCurrency(),
+                    orderAccount,
+                    OperationType.EXPENSES_FEES.toString());
+            expensesService.save(expenses);
+        }
+
+
     }
 
     /**
@@ -368,6 +423,11 @@ public class ParserCSVService {
      *                     Withholding Tax,Data  ,EUR     ,2024-08-05,Withholding @ 20% on CYEP Income for Jul-2024               ,-3.1  ,
      */
     private int saveDividendTax(OrderAccount orderAccount, String[] record) {
+        LocalDate localDate = getDTForDate(record[3]);
+        if (LocalDate.of(Integer.parseInt(orderAccount.getYear()), 1, 1).isAfter(localDate)
+                || LocalDate.of(Integer.parseInt(orderAccount.getYear()), 12, 31).isBefore(localDate)) {
+            return 0;
+        }
         DividendTax dividendTax = new DividendTax(
                 null,
                 getCodeDividendTax(record[4]),
@@ -480,7 +540,7 @@ public class ParserCSVService {
             return 0;
         }
         try {
-            AssetType assetType = AssetType.valueOf(record[3]);
+            AssetType assetType = AssetType.getAssert(record[3]);
 
             Revenue revenue = new Revenue(null,
                     assetType.getType().toString(),
@@ -518,7 +578,7 @@ public class ParserCSVService {
         // 0,     1,     2,                3,             4,       5,     6,        7,       8,       9,       10,      11,      12,            13,          14,     15,
         try {
             Expenditure expenditure = new Expenditure(null,
-                    AssetType.valueOf(record[3]).getType().toString(),
+                    AssetType.getAssert(record[3]).getType().toString(),
                     record[3],
                     record[4],
                     record[5],
@@ -568,8 +628,20 @@ public class ParserCSVService {
         return Timestamp.valueOf(s.substring(0, 10) + s.substring(11));
     }
 
+    private LocalDateTime getLDTForDateTime(String s) {
+        return LocalDateTime.parse(s.substring(0, 10) + s.substring(11));
+    }
+
     private Timestamp getDateForDate(String s) {
         return Timestamp.valueOf(s + " 00:00:00");
+    }
+
+    private LocalDateTime getLDTForDate(String s) {
+        return LocalDateTime.parse(s + " 00:00:00");
+    }
+
+    private LocalDate getDTForDate(String s) {
+        return LocalDate.parse(s);
     }
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/dd/yy");

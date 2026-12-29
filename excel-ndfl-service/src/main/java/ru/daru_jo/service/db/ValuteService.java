@@ -15,6 +15,7 @@ import ru.daru_jo.repository.CursValRepository;
 import ru.daru_jo.specifications.Specifications;
 
 import java.sql.Timestamp;
+import java.time.LocalDate;
 
 @Service
 @Slf4j
@@ -78,18 +79,19 @@ public class ValuteService {
 
     private final CursVal cursValRub = new CursVal(null, "810", "RUB", 1L, "Российские рубли", 1d, 1d, null, null);
 
-    public CursVal getCursVal(String charCode, Timestamp timestamp) {
+    public CursVal getCursVal(String charCode, LocalDate timestamp) {
         if (charCode.equals("RUB")) {
             return cursValRub;
         }
-
         Specification<CursVal> specification = Specification.unrestricted();
         specification = Specifications.eq(specification, "charCode", charCode);
         specification = Specifications.eq(specification, "timestamp", timestamp);
         return cursValRepository.findOne(specification).orElse(null);
     }
-
     public CursVal getCursValAnaUpdate(String charCode, Timestamp timestamp) {
+        return getCursValAnaUpdate(charCode,timestamp.toLocalDateTime().toLocalDate());
+    }
+    public CursVal getCursValAnaUpdate(String charCode, LocalDate timestamp) {
         CursVal cursVal = getCursVal(charCode, timestamp);
         if (cursVal != null) {
             return cursVal;
@@ -100,7 +102,7 @@ public class ValuteService {
         }
     }
 
-    public void loadValCurs(Timestamp timestamp) {
+    public void loadValCurs(LocalDate timestamp) {
         ValCurs valCurs = serviceIntegration.userVacationStart(timestamp);
         valCurs.getValuteList().forEach(valute -> save(ValCursConverter.getCursVal(timestamp, valute)));
     }

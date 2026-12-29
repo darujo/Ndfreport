@@ -41,7 +41,7 @@ public class CouponModel implements CurrencyModel, Movement {
 
     @Override
     public String getType() {
-        return AssetType.Bonds.toString();
+        return AssetType.BONDS.toString();
     }
 
     @Override
