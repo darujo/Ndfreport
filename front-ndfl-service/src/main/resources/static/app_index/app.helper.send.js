@@ -55,7 +55,7 @@ angular.module('ndflService').controller('appSendController', function ($http, $
     }
 
     $location.sendFile = function (patch, param, body, result, load, getPercentStatus, check404, parsError) {
-        console.log("SendFile");
+        console.log("SendFile",load);
         if (!load) {
             load = true;
 

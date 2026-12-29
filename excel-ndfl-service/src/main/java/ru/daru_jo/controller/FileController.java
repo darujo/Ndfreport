@@ -9,7 +9,6 @@ import ru.daru_jo.converter.OrderConvertor;
 import ru.daru_jo.dto.OrderDTO;
 import ru.daru_jo.entity.Order;
 import ru.daru_jo.service.FileService;
-import ru.daru_jo.service.db.OrderService;
 
 import java.util.List;
 
@@ -17,26 +16,21 @@ import java.util.List;
 @RequestMapping("/v1/order")
 public class FileController {
     private FileService fileService;
-    private OrderService orderService;
 
     @Autowired
     public void setFileService(FileService fileService) {
         this.fileService = fileService;
     }
 
-    @Autowired
-    public void setOrderService(OrderService orderService) {
-        this.orderService = orderService;
-    }
-
     @PostMapping("")
-    public Order saveFile(@RequestPart("file") List<MultipartFile> files,
-                          @RequestPart(name = "order",required = false) OrderDTO orderDTO,
+    public OrderDTO saveFile(@RequestPart(value = "file",required = false) List<MultipartFile> files,
+                          @RequestParam(name = "order",required = false) OrderDTO orderDTO,
                           @RequestHeader(required = false) String username,
                           @RequestParam(name = "system_admin", defaultValue = "false") boolean admin){
+
         Order order = OrderConvertor.getOrder(orderDTO, username);
-        orderService.save(order,admin, files);
-        return order;
+        fileService.save(order, admin, files);
+        return OrderConvertor.getOrderDto(order, null);
     }
 
     @GetMapping("/document")

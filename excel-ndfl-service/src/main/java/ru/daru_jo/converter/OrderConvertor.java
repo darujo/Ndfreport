@@ -10,6 +10,9 @@ public class OrderConvertor {
     }
 
     public static Order getOrder(OrderDTO orderDTO, String username) {
+        if (orderDTO == null){
+            return null;
+        }
         return new Order(
                 orderDTO.getId(),
                 username,

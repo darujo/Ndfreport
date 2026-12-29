@@ -8,13 +8,11 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 import ru.daru_jo.dto.PayDTO;
 import ru.daru_jo.entity.Order;
 import ru.daru_jo.exceptions.ResourceNotFoundException;
 import ru.daru_jo.integration.PayServiceIntegration;
 import ru.daru_jo.repository.OrderRepository;
-import ru.daru_jo.service.FileService;
 import ru.daru_jo.service.ScheduleService;
 import ru.daru_jo.specifications.Specifications;
 import ru.daru_jo.type.OrderStatusType;
@@ -28,18 +26,7 @@ import java.util.Optional;
 public class OrderService {
     private OrderRepository orderRepository;
     private PayServiceIntegration payServiceIntegration;
-    private FileService fileService;
 
-    public Order save(Order order, boolean admin,List<MultipartFile> files) {
-        checkOrder(order,admin);
-        if(!order.getStatus().equals(OrderStatusType.NEW.toString())
-                && !files.isEmpty()){
-            throw new ru.daru_jo.exceptions.ResourceNotFoundRunTime("Файлы можно добавлять только в новый заказ");
-        }
-        fileService.saveFiles(order, files);
-        return save(order);
-
-    }
     public Order save(Order order) {
 //        checkOrder(order, admin);
         order = orderRepository.save(order);
@@ -167,8 +154,4 @@ public class OrderService {
         this.payServiceIntegration = payServiceIntegration;
     }
 
-    @Autowired
-    public void setFileService(FileService fileService) {
-        this.fileService = fileService;
-    }
 }

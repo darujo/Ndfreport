@@ -17,14 +17,15 @@ angular.module('ndflService').controller('orderEditController', function ($scope
         $scope.InfoTypes = null;
         $scope.Message = {};
         $scope.sendMessageForAll = false;
-        // $scope.onFileSelected = function(event) {
-        //     console.log(event)
-        //     this.fileToUpload = event.item(0);
-        // }
+        $scope.onFileSelected = function(event) {
+            console.log(event)
+            this.fileToUpload = event.item(0);
+        }
 
         let parsOrder = function (result) {
             $scope.Order = result;
         }
+
         let getOrder = function (id) {
             console.log("getOrder");
             console.log("запрос данных проектов");
@@ -38,6 +39,7 @@ angular.module('ndflService').controller('orderEditController', function ($scope
 
         $scope.Filt = {}
         $location.parserFilter($scope.Filt);
+    console.log("dddddddddd")
         let orderId = $scope.Filt.orderId;
         getOrder(orderId);
         $scope.backOrder = function () {
@@ -55,7 +57,8 @@ angular.module('ndflService').controller('orderEditController', function ($scope
         let processStatus = function (progressPercentage) {
             $scope.uploadProgress = progressPercentage;
         }
-        $scope.sendMessage = function () {
+        $scope.sendOrder = function () {
+            console.log("seeeeeend")
             const formData = new FormData();
             // formData.append('file', $scope.uploadedFile);
             // console.log($scope.uploadedFile)
@@ -64,12 +67,13 @@ angular.module('ndflService').controller('orderEditController', function ($scope
             for (let i = 0; i < $scope.FormFile.files.length; i++) {
                 formData.append("file", $scope.FormFile.files[i]);
             }
-            formData.put("order", $scope.Order);
+            // formData.append("order", $scope.Order);
             // formData.append("delimDouble",$scope.FormFile.delimDouble)
             console.log("SendMessage");
             $location.sendFile(
                 constPatchOrder,
-                {delimDouble: $scope.FormFile.delimDouble},
+                // null,
+                {order: $scope.Order},
                 formData,
                 resultOk,
                 $scope.sendMessageForAll,

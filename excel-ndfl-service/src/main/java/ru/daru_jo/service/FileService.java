@@ -1,5 +1,6 @@
 package ru.daru_jo.service;
 
+import jakarta.transaction.Transactional;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -98,6 +99,20 @@ public class FileService {
 //        deferredResult.setErrorResult(new ResourceNotFoundRunTime("Замени меня"));
         deferredResult.setResult(proxy);
     }
+
+    @Transactional
+    public Order save(Order order, boolean admin, List<MultipartFile> files) {
+        orderService.checkOrder(order,admin);
+
+        if(!order.getStatus().equals(OrderStatusType.NEW.toString())
+                && !files.isEmpty()){
+            throw new ru.daru_jo.exceptions.ResourceNotFoundRunTime("Файлы можно добавлять только в новый заказ");
+        }
+        saveFiles(order, files);
+        return orderService.save(order);
+
+    }
+
     @Autowired
     public void setOrderService(OrderService orderService) {
         this.orderService = orderService;

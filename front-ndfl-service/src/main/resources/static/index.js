@@ -203,6 +203,7 @@ angular.module('ndflService').controller('indexController', function ($rootScope
                     || key.indexOf("period") !== -1
                     || key.toLowerCase().indexOf("kid") !== -1
                     || key.toLowerCase().indexOf("type") !== -1
+                    || key.toLowerCase().indexOf("rid") !== -1
                 ) {
                     console.log("int");
                     console.log(key);
@@ -251,7 +252,7 @@ angular.module('ndflService').controller('indexController', function ($rootScope
                     console.log(value);
                     filter[key] = paramsStr.get(key);
                 }
-
+                console.log(filter)
             }
             myFilter = filter;
             myHash = location.hash.substring(location.hash.indexOf("/") + 1, location.hash.indexOf("?"));
@@ -261,7 +262,7 @@ angular.module('ndflService').controller('indexController', function ($rootScope
         }
         console.log("myHash")
         console.log(myHash);
-        console.log(filter);
+        // console.log(filter);
         return filter;
     }
     
