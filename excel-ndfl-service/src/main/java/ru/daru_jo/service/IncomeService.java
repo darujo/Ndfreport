@@ -11,6 +11,7 @@ import ru.daru_jo.model.Move;
 import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.export.*;
 
+import java.time.LocalDate;
 import java.util.*;
 
 @Slf4j
@@ -28,31 +29,38 @@ public class IncomeService {
 
     public void dump(String fileName, List<OrderAccount> orderAccountList, String year) {
         Workbook wb = ExcelHelper.createWorkbook();
+        try {
 
-        //readWorkbookResource("otchet.xlsx");
-        Sheet sheetTax = ExcelHelper.createNewList(wb, "Налоговый лист", true);
 
-        Sheet sheetFinance = ExcelHelper.createNewList(wb, "Финансовый результат");
-        Sheet sheetDeal = ExcelHelper.createNewList(wb, "Сделки", true);
-        Sheet sheet = ExcelHelper.createNewList(wb, "Купоны", true);
-        dumpCoupon.dump(wb, sheet, orderAccountList, year);
-        Map<String, List<ExpensesModel>> mapExpenses = new HashMap<>();
-        sheet = ExcelHelper.createNewList(wb, "Дивиденды", true);
-        dumpDividend.dump(wb, sheet, orderAccountList, year, mapExpenses);
-        sheet = ExcelHelper.createNewList(wb, "Проценты", true);
-        dumpPercent.dump(wb, sheet, orderAccountList, year
+            StyleSaver.newWb(wb);
+            //readWorkbookResource("otchet.xlsx");
+            Sheet sheetTax = ExcelHelper.createNewList(wb, "Налоговый лист", true);
+
+            Sheet sheetFinance = ExcelHelper.createNewList(wb, "Финансовый результат");
+            Sheet sheetDeal = ExcelHelper.createNewList(wb, "Сделки", true);
+            Sheet sheet = ExcelHelper.createNewList(wb, "Купоны", true);
+            dumpCoupon.dump(wb, sheet, orderAccountList, year);
+            Map<String, List<ExpensesModel>> mapExpenses = new HashMap<>();
+            sheet = ExcelHelper.createNewList(wb, "Дивиденды", true);
+            dumpDividend.dump(wb, sheet, orderAccountList, year, mapExpenses);
+            sheet = ExcelHelper.createNewList(wb, "Проценты", true);
+            dumpPercent.dump(wb, sheet, orderAccountList, year
 //                , mapExpenses
-        );
-        sheet = ExcelHelper.createNewList(wb, "Общие расходы", true);
-        Move move = dumpDeal.addMove(orderAccountList);
+            );
+            sheet = ExcelHelper.createNewList(wb, "Общие расходы", true);
+            Move move = dumpDeal.addMove(orderAccountList);
 
-        move.workExpenses(mapExpenses);
-        double amount = dumpExpenses.dump(wb, sheet, orderAccountList, year, mapExpenses);
-        dumpDeal.dump(wb, sheetDeal, move, year, amount);
-        dumpFinance.dump(wb, sheetFinance, year);
-        dumpTax.dump(wb, sheetTax, year);
-        FinanceResultService.delCode();
-        ExcelHelper.writeWorkbook(wb, fileName);
+            move.workExpenses(mapExpenses);
+            double amount = dumpExpenses.dump(wb, sheet, orderAccountList, year, mapExpenses);
+            dumpDeal.dump(wb, sheetDeal, move, year, amount);
+            dumpFinance.dump(wb, sheetFinance, year);
+            dumpTax.dump(wb, sheetTax, year);
+            FinanceResultService.delCode();
+            ExcelHelper.writeWorkbook(wb, fileName);
+        } finally {
+            StyleSaver.delWb(wb);
+        }
+
 
     }
 
@@ -68,6 +76,15 @@ public class IncomeService {
             cellStart++;
         }
 
+    }
+
+    public static void addCell(Workbook wb, Row row, Integer cellStart, LocalDate timestamp) {
+        Cell cell = row.createCell(cellStart);
+        cell.setCellValue(timestamp);
+        CellStyle cellStyle = wb.createCellStyle();
+        cellStyle.setFont(getFont(wb, (short) 9));
+        cellStyle.setDataFormat(wb.getCreationHelper().createDataFormat().getFormat("dd.mm.yyyy"));
+        cell.setCellStyle(cellStyle);
     }
 
     public static void addCell(Workbook wb, Row row, Integer cellStart, Date timestamp) {
@@ -98,8 +115,8 @@ public class IncomeService {
 //        }
 
         cell.setCellStyle(style);
-        cell.setCellValue((double) Math.round(amount * 100) / 100);
-
+//        cell.setCellValue((double) Math.round(amount * 100) / 100);
+        cell.setCellValue(amount);
     }
 
     public static void addCellFinance(Workbook wb, Row row, Integer cellStart, Double amount, CellStyle style) {
@@ -111,10 +128,10 @@ public class IncomeService {
 
 
         DataFormat dataFormat = wb.createDataFormat();
-        style.setDataFormat(dataFormat.getFormat("# ##0.00"));
+        style.setDataFormat(dataFormat.getFormat("### ### ##0.00"));
         cell.setCellStyle(style);
-        cell.setCellValue((double) Math.round(amount * 100) / 100);
-
+//        cell.setCellValue((double) Math.round(amount * 100) / 100);
+        cell.setCellValue(amount);
     }
 
     public static void addCellPercent(Workbook wb, Row row, Integer cellStart, Double amount, CellStyle style) {
@@ -159,11 +176,9 @@ public class IncomeService {
     }
 
 
-
     public static Font getFont(Workbook wb, IndexedColors colorNumText, Boolean bold, Short height) {
         return ExcelHelper.getFont(wb, colorNumText, "Arial", bold, height);
     }
-
 
 
     public static CellStyle getCellStyleColor(Workbook wb, Font font) {
@@ -179,7 +194,7 @@ public class IncomeService {
     }
 
     public static CellStyle getCellStyleColor(Workbook wb, Color color, Font font, HorizontalAlignment horizontalAlignment, VerticalAlignment verticalAlignment, Boolean wrapText) {
-        return ExcelHelper.getCellStyleColor( wb, color, font, horizontalAlignment, verticalAlignment, wrapText);
+        return ExcelHelper.getCellStyleColor(wb, color, font, horizontalAlignment, verticalAlignment, wrapText);
     }
 
     @Autowired

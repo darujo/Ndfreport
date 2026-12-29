@@ -8,10 +8,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import ru.daru_jo.dto.ValCurs;
 import ru.daru_jo.exceptions.ResourceNotFoundRunTime;
+import ru.darujo.assistant.helper.DateHelper;
 
-import java.util.Date;
-import java.text.SimpleDateFormat;
-
+import java.time.LocalDate;
 
 @Slf4j
 @Component
@@ -22,13 +21,11 @@ public class CbrServiceIntegration  extends ServiceIntegration {
         super.setWebClient(webClientCbr);
     }
 
-    SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
-
-    public ValCurs userVacationStart(Date date) {
+    public ValCurs userVacationStart(LocalDate date) {
 
 
         try {
-            return webClient.get().uri("?date_req=" + sdf.format(date))
+            return webClient.get().uri("?date_req=" +  DateHelper.dateToDDMMYYYY(date))
                     .retrieve()
                     .onStatus(httpStatus -> httpStatus.value() == HttpStatus.NOT_FOUND.value(),
                             cR -> getMessage(cR, "Что-то пошло не так не удалось получить отпуск за период httpStatus "))

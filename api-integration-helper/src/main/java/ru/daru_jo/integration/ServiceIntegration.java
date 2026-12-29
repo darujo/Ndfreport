@@ -73,6 +73,11 @@ public abstract class ServiceIntegration {
                 );
     }
 
+    protected Mono<? extends @NonNull Throwable> getMessage(String message) {
+        return Mono.error(new ResourceNotFoundRunTime(message));
+
+    }
+
     @SuppressWarnings("SameParameterValue")
     protected void addTeg(StringBuilder stringBuilder, String str, Enum<?> value) {
         addTeg(stringBuilder, str, value.toString());
@@ -105,10 +110,11 @@ public abstract class ServiceIntegration {
     }
 
     protected void addTeg(StringBuilder stringBuilder, String str, Iterable<?> valueList) {
-        if(valueList != null) {
+        if (valueList != null) {
             valueList.forEach(value -> addTeg(stringBuilder, str, value));
         }
     }
+
     protected void addTeg(StringBuilder stringBuilder, String str, Long value) {
         if (value != null) {
             if (!stringBuilder.isEmpty()) {

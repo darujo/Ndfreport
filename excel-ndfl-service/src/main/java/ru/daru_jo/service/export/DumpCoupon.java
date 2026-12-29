@@ -6,14 +6,14 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.*;
-import ru.daru_jo.helper.ExcelHelper;
+import ru.daru_jo.helper.StyleSaver;
 import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.ValuteService;
 import ru.daru_jo.service.db.BondService;
 import ru.daru_jo.type.AssetType;
 import ru.daru_jo.model.CouponModel;
-import ru.daru_jo.type.ColorImp;
 import ru.daru_jo.type.OperationType;
+import ru.daru_jo.type.StyleImp;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,12 +36,11 @@ public class DumpCoupon {
     }
 
 
-
     public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year) {
         Row row = sheet.createRow(0);
         Cell cell = row.createCell(0);
         cell.setCellValue(String.format("Раздел 1.2. Доходы по купонам за период 01.01.%s - 31.12.%s", year, year));
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.HEAD), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
+        cell.setCellStyle(StyleSaver.getStyle(wb, StyleImp.HEAD));
         sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 11));
 
         AtomicInteger rowNum = new AtomicInteger(2);
@@ -50,7 +49,7 @@ public class DumpCoupon {
             Row rowAccount = sheet.createRow(rowNum.incrementAndGet());
             Cell cellAccount = rowAccount.createCell(0);
             cellAccount.setCellValue(String.format("Купоны, полученные в Interactive Brokers %s", orderAccount.getAccount()));
-            cellAccount.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, null));
+            cellAccount.setCellStyle(StyleSaver.getStyle(wb, StyleImp.CATEGORY));
             sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 11));
 
             amount.set(amount.get() + dump(wb, sheet, rowNum, bondService.findAll(orderAccount, OperationType.COUPON_PAYMENT.toString()).stream().map(coupon -> {
@@ -61,14 +60,14 @@ public class DumpCoupon {
         });
         rowNum.incrementAndGet();
         row = sheet.createRow(rowNum.incrementAndGet());
-        IncomeService.addCell(row, 0, "Итого:", IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9), HorizontalAlignment.LEFT, VerticalAlignment.CENTER, null));
+        IncomeService.addCell(row, 0, "Итого:", StyleSaver.getStyle(wb, StyleImp.RESULT));
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 4));
-        IncomeService.addCell(wb, row, 5, amount.get(), IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
-        IncomeService.addCell(row, 6, "", IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
+        IncomeService.addCell(wb, row, 5, amount.get(), StyleSaver.getStyle(wb, StyleImp.RESULT));
+        IncomeService.addCell(row, 6, "", StyleSaver.getStyle(wb, StyleImp.RESULT));
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 6, 11));
 
 
-        sheet.autoSizeColumn(5,true);
+        sheet.autoSizeColumn(5, true);
     }
 
     public double dump(Workbook wb, Sheet sheet, AtomicInteger rowNum, List<CouponModel> couponList) {
@@ -99,7 +98,7 @@ public class DumpCoupon {
             IncomeService.addCell(wb, row, cellStartRow, coupon.getCourse(), IncomeService.getFontStyle(wb, (short) 9));
             cellStartRow++;
 
-            IncomeService.addCell(row, cellStartRow, AssetType.Bonds.getRevenueCode(), IncomeService.getFontStyle(wb, (short) 9));
+            IncomeService.addCell(row, cellStartRow, AssetType.BONDS.getRevenueCode(), IncomeService.getFontStyle(wb, (short) 9));
             cellStartRow++;
 
             IncomeService.addCell(wb, row, cellStartRow, coupon.getAmount(), IncomeService.getFontStyle(wb, (short) 9));
@@ -119,24 +118,24 @@ public class DumpCoupon {
         Row row = sheet.createRow(rowNum);
         Cell cell = row.createCell(0);
         cell.setCellValue(String.format("%s (код страны %s)", code, currency));
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_HEAD), IncomeService.getFont(wb, true, (short) 9)));
+        cell.setCellStyle(StyleSaver.getStyle(wb, StyleImp.TABLE_HEAD));
         sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, 0, 11));
         rowNum++;
 
         row = sheet.createRow(rowNum);
         cell = row.createCell(0);
         cell.setCellValue("Выручка");
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE), IncomeService.getFont(wb, (short) 9)));
+        cell.setCellStyle(StyleSaver.getStyle(wb, StyleImp.REVENUE));
         sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, 0, 6));
 
         cell = row.createCell(7);
         cell.setCellValue("Налог удержан");
-        cell.setCellStyle(IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE), IncomeService.getFont(wb, (short) 9)));
+        cell.setCellStyle(StyleSaver.getStyle(wb, StyleImp.EXPENDITURE));
         sheet.addMergedRegion(new CellRangeAddress(rowNum, rowNum, 7, 11));
         rowNum++;
 
-        IncomeService.createHead(sheet, rowNum, 0, new String[]{"Дата", "В валюте", "Валюта", "Курс", "Код", "В рублях", "Страна"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
-        IncomeService.createHead(sheet, rowNum, 7, new String[]{"Ставка", "В валюте", "Дата", "Курс", "В рублях"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
+        IncomeService.createHead(sheet, rowNum, 0, new String[]{"Дата", "В валюте", "Валюта", "Курс", "Код", "В рублях", "Страна"}, StyleSaver.getStyle(wb, StyleImp.COLUMN_HEAD_REVENUE));
+        IncomeService.createHead(sheet, rowNum, 7, new String[]{"Ставка", "В валюте", "Дата", "Курс", "В рублях"}, StyleSaver.getStyle(wb, StyleImp.COLUMN_HEAD_EXPENDITURE));
 
         return rowNum;
     }
