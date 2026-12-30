@@ -7,7 +7,7 @@ import ru.darujo.type.TypeEnum;
 public enum OrderStatusType implements TypeEnum {
     NEW("Новый"),
     LOAD("Разбор загруженных файлов"),
-    ERROR_LOAD("Ошибка разбора файла"),
+    LOAD_ERROR("Ошибка разбора файла"),
 
     RE_CALCULATE("Пересчет"),
     RE_CALCULATE_ERROR("Ошибка пересчета"),

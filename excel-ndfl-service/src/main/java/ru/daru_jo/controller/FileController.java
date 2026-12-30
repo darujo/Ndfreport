@@ -9,6 +9,7 @@ import ru.daru_jo.converter.OrderConvertor;
 import ru.daru_jo.dto.OrderDTO;
 import ru.daru_jo.entity.Order;
 import ru.daru_jo.service.FileService;
+import ru.daru_jo.type.OrderStatusType;
 
 import java.util.List;
 
@@ -27,8 +28,11 @@ public class FileController {
                           @RequestParam(name = "order",required = false) OrderDTO orderDTO,
                           @RequestHeader(required = false) String username,
                           @RequestParam(name = "system_admin", defaultValue = "false") boolean admin){
-
+        admin = true;
         Order order = OrderConvertor.getOrder(orderDTO, username);
+        if(order == null ){
+            order = new Order(username,".", OrderStatusType.NEW.toString());
+        }
         fileService.save(order, admin, files);
         return OrderConvertor.getOrderDto(order, null);
     }

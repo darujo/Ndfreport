@@ -46,8 +46,10 @@ public class FileService {
                     throw new ResourceNotFoundRunTime(e.getMessage());
                 }
             });
+
+            orderService.setStatus(order, OrderStatusType.LOAD);
+
         }
-        orderService.setStatus(order, OrderStatusType.LOAD);
     }
 //        File directory = new File(pathSave + "/" + order.getId());
 //        boolean created = directory.mkdir();
@@ -105,7 +107,7 @@ public class FileService {
         orderService.checkOrder(order,admin);
 
         if(!order.getStatus().equals(OrderStatusType.NEW.toString())
-                && !files.isEmpty()){
+                && files != null && !files.isEmpty()){
             throw new ru.daru_jo.exceptions.ResourceNotFoundRunTime("Файлы можно добавлять только в новый заказ");
         }
         saveFiles(order, files);

@@ -153,6 +153,7 @@ angular.module('ndflService').controller('indexController', function ($rootScope
     $location.openPath = function (path, param) {
         console.log("установим страницу", path, myPath, location.hash)
         console.log(path)
+        console.log(param)
         //myPath = path;
         if (path !== undefined && path !== "/") {
             myPath = path;

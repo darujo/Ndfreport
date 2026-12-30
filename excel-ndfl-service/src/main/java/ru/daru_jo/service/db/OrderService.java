@@ -29,8 +29,11 @@ public class OrderService {
 
     public Order save(Order order) {
 //        checkOrder(order, admin);
+        boolean status = !getOrder(order.getId()).getStatus().equals(order.getStatus());
         order = orderRepository.save(order);
-        ScheduleService.getInstance().nextStatus(order);
+        if(status) {
+            ScheduleService.getInstance().nextStatus(order);
+        }
         return order;
     }
 
@@ -136,6 +139,7 @@ public class OrderService {
 
     @Transactional
     public void setStatus(Order order, OrderStatusType orderStatus) {
+        order = getOrder(order.getId());
         order.setStatus(orderStatus);
         save(order);
     }

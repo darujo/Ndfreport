@@ -92,7 +92,6 @@ angular.module('ndflService').controller('appSendController', function ($http, $
                     console.log(response);
                     load = false;
                     result(response.data)
-                    alert("Файлы загружены оплатите заказа и после получите отчет");
 
                 }, function errorCallback(response) {
                     load = false;
