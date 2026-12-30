@@ -40,7 +40,7 @@ angular.module('ndflService').controller('orderListController', function ($scope
             }, function errorCallback(response) {
                 $scope.load = false;
                 console.log(response)
-                if ($location.checkAuthorized(response)) {
+                if ($location.checkAuthorized(response,true)) {
                     //     alert(response.data.message);
                 }
 
@@ -95,7 +95,7 @@ angular.module('ndflService').controller('orderListController', function ($scope
                 let downloadLink = document.createElement("a");
             $scope.loadDoc = false;
             document.body.appendChild(downloadLink);
-            downloadLink.style = "display: none";
+            downloadLink.style.display = "none";
             console.log(response)
             let fName = "response.zip";
             const contentDisposition = response.headers('Content-Disposition');

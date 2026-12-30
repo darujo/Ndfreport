@@ -10,7 +10,8 @@ import java.sql.Timestamp;
 public class PercentModel implements CurrencyModel {
     private final String code;
     private final Timestamp Timestamp;
-    private final Double amountInCur;
+    @Setter
+    private Double amountInCur;
     private final String currencyName;
     private final String country;
     private final String typeOfCode;

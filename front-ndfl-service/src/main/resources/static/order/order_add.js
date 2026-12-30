@@ -109,22 +109,22 @@ updateApp.controller('orderAddController', function ($scope, $http, $location) {
             }
 
         }
-        let getService = function () {
-            console.log("edit");
-            $http.get(constPatchOrder + "/services")
-                .then(function (response) {
-                    $scope.UpdateTypes = response.data;
-                    console.log($scope.UpdateTypes);
-
-
-                }, function errorCallback(response) {
-                    console.log(response)
-                    if ($location.checkAuthorized(response)) {
-                        //     alert(response.data.message);
-                    }
-                });
-        };
-        getService();
+        // let getService = function () {
+        //     console.log("edit");
+        //     $http.get(constPatchOrder + "/services")
+        //         .then(function (response) {
+        //             $scope.UpdateTypes = response.data;
+        //             console.log($scope.UpdateTypes);
+        //
+        //
+        //         }, function errorCallback(response) {
+        //             console.log(response)
+        //             if ($location.checkAuthorized(response)) {
+        //                 //     alert(response.data.message);
+        //             }
+        //         });
+        // };
+        // getService();
         console.log("$scope.FormFile.type", $scope.FormFile.type, $scope.FormFile.type === "null");
         $scope.backOrder = function () {
             $location.path('/order');

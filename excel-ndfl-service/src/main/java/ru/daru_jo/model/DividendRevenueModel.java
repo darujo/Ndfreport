@@ -9,6 +9,7 @@ import java.sql.Timestamp;
 public class DividendRevenueModel implements CurrencyModel{
     private final String code;
     private final Timestamp timestamp;
+    @Setter
     private Double amountInCur;
     private final String currencyName;
     private final String country;

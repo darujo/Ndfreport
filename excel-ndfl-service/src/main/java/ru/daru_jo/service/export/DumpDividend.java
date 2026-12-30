@@ -8,23 +8,19 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.entity.Dividend;
 
+import ru.daru_jo.entity.DividendTax;
 import ru.daru_jo.entity.OrderAccount;
-import ru.daru_jo.helper.ExcelHelper;
-import ru.daru_jo.model.DividendModel;
-import ru.daru_jo.model.DividendRevenueModel;
-import ru.daru_jo.model.DividendTaxModel;
-import ru.daru_jo.model.ResultRow;
+import ru.daru_jo.helper.StyleSaver;
+import ru.daru_jo.model.*;
 import ru.daru_jo.service.IncomeService;
 import ru.daru_jo.service.db.DividendService;
 import ru.daru_jo.service.db.DividendTaxService;
 import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.db.ValuteService;
-import ru.daru_jo.type.ColorImp;
+import ru.daru_jo.type.StyleImp;
 
 import java.sql.Timestamp;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -34,6 +30,10 @@ public class DumpDividend {
     private DividendService dividendService;
     private DividendTaxService dividendTaxService;
     private ValuteService valuteService;
+
+    String[] HEAD_REVENUE = new String[]{"Дата", "В валюте", "Валюта", "Курс", "Код", "В рублях", "Страна"};
+    String[] HEAD_EXPENDITURE = new String[]{"Ставка", "В валюте", "Дата", "Курс", "В рублях"};
+    String[] HEAD_RF = new String[]{"По ставке 13%", "По ставке 15%", "Подлежит зачету", "К доплате в РФ"};
 
     @Autowired
     public void setDividendService(DividendService dividendService) {
@@ -51,45 +51,70 @@ public class DumpDividend {
     }
 
 
-    public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year) {
+    public void dump(Workbook wb, Sheet sheet, List<OrderAccount> orderAccountList, String year, Map<String, List<ExpensesModel>> mapExpenses) {
         Row row = sheet.createRow(0);
         IncomeService.addCell(
                 row,
                 0,
                 String.format("Раздел 2. Доходы по дивидендам за период 01.01.%s - 31.12.%s", year, year),
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.HEAD), IncomeService.getFont(wb, IndexedColors.WHITE, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null)
+                StyleSaver.getStyle(wb, StyleImp.HEAD)
         );
 
-        sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 13));
-        Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> accountCurrencyDateCodeDividendMap = addDividend(orderAccountList);
+        sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 15));
+        Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> accountCurrencyDateCodeDividendMap = addDividend(orderAccountList, mapExpenses);
         AtomicInteger rowNum = new AtomicInteger(1);
-        accountCurrencyDateCodeDividendMap.keySet().forEach(account -> dumpAccount(wb, sheet, rowNum, account, accountCurrencyDateCodeDividendMap.get(account)));
-        sheet.autoSizeColumn(13, true);
+        AtomicReference<Double> lim = new AtomicReference<>(2400000.0);
+
+        accountCurrencyDateCodeDividendMap.keySet().forEach(account -> dumpAccount(wb, sheet, rowNum, account, accountCurrencyDateCodeDividendMap.get(account), lim));
+        if (lim.get() >= 0) {
+            sheet.setColumnHidden(13, true);
+        }
+        for (int i = 0; i < 12; i++) {
+            sheet.autoSizeColumn(i, true);
+        }
+//        } else {
+//            sheet.setColumnWidth(1, 7 * 256);
+//            for (int i = 2; i < 12; i++) {
+//                if (i != 8) {
+//                    sheet.autoSizeColumn(i, true);
+//                }
+//            }
+//            sheet.setColumnWidth(8, 7 * 256);
+//        }
+//        sheet.setColumnWidth(12, 6 * 256);
+        sheet.setColumnWidth(12, 10 * 256);
+        sheet.setColumnWidth(13, 10 * 256);
+        sheet.setColumnWidth(14, 9 * 256);
+        sheet.setColumnWidth(15, 9 * 256);
     }
 
-    private void dumpAccount(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, Map<String, Map<Timestamp, Map<String, DividendModel>>> currencyDateCodeDividendMap) {
+    private void dumpAccount(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, Map<String, Map<Timestamp, Map<String, DividendModel>>> currencyDateCodeDividendMap, AtomicReference<Double> lim) {
         currencyDateCodeDividendMap.forEach((currency, dateCodeDividendModelMap) ->
-                dumpCurrency(wb, sheet, rowNum, account, currency, currencyDateCodeDividendMap.get(currency)));
+                dumpCurrency(wb, sheet, rowNum, account, currency, currencyDateCodeDividendMap.get(currency), lim));
     }
 
-    private void dumpCurrency(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, String currency, Map<Timestamp, Map<String, DividendModel>> dateCodeDividendModelMap) {
+    private void dumpCurrency(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, String currency, Map<Timestamp, Map<String, DividendModel>> dateCodeDividendModelMap, AtomicReference<Double> lim) {
         rowNum.incrementAndGet();
         Row row = sheet.createRow(rowNum.incrementAndGet());
 
-        CellStyle cellStyleResult = IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.RESULT), IncomeService.getFont(wb, true, (short) 9));
+        CellStyle cellStyleResult = StyleSaver.getStyle(wb, StyleImp.RESULT);
         IncomeService.addCell(row,
                 0,
                 String.format("Дивиденды, полученные в Interactive Brokers %s в валюте %s", account, currency),
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.CATEGORY), IncomeService.getFont(wb, true, null), HorizontalAlignment.CENTER, VerticalAlignment.CENTER, null));
+                StyleSaver.getStyle(wb,StyleImp.CATEGORY)
+        );
 
-        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 13));
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 15));
         AtomicReference<Double> amount = new AtomicReference<>(0d);
         AtomicReference<Double> amountTax = new AtomicReference<>(0d);
+        AtomicReference<Double> amountPay = new AtomicReference<>(0d);
         dateCodeDividendModelMap.keySet().forEach(timestamp -> {
             ResultRow resultRow = new ResultRow(rowNum.incrementAndGet());
-            dumpDate(wb, sheet, rowNum, currency, dateCodeDividendModelMap.get(timestamp), resultRow);
+            dumpDate(wb, sheet, rowNum, currency, dateCodeDividendModelMap.get(timestamp), lim, resultRow);
             amount.set(amount.get() + resultRow.getRevenueAmount());
             amountTax.set(amountTax.get() + resultRow.getExpenditureAmount());
+            amountPay.set(amountPay.get() +resultRow.getPayAmount() );
+
         });
 
         rowNum.incrementAndGet();
@@ -114,54 +139,65 @@ public class DumpDividend {
                 amountTax.get(),
                 cellStyleResult);
 
-        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 6, 12));
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 6, 14));
         IncomeService.addCell(
                 wb,
                 row,
-                13,
-                amount.get() * 0.13 - amountTax.get(),
+                15,
+                amountPay.get(),
                 cellStyleResult);
     }
 
-    private void dumpDate(Workbook wb, Sheet sheet, AtomicInteger rowNum, String currency, Map<String, DividendModel> codeDividendModelMap, ResultRow resultRow) {
+    private void dumpDate(Workbook wb, Sheet sheet, AtomicInteger rowNum, String currency, Map<String, DividendModel> codeDividendModelMap, AtomicReference<Double> lim, ResultRow resultRow) {
         codeDividendModelMap.forEach((code, dividendModel) ->
-                dumpCode(wb, sheet, rowNum, code, currency, dividendModel, resultRow)
+                dumpCode(wb, sheet, rowNum, code, currency, dividendModel, lim, resultRow)
         );
     }
 
-    private void dumpCode(Workbook wb, Sheet sheet, AtomicInteger rowNum, String code, String currency, DividendModel dividendModel, ResultRow resultRow) {
+    private void dumpCode(Workbook wb, Sheet sheet, AtomicInteger rowNum, String code, String currency, DividendModel dividendModel, AtomicReference<Double> lim, ResultRow resultRow) {
         Row row = sheet.createRow(rowNum.incrementAndGet());
         IncomeService.addCell(
                 row,
                 0,
                 code + " (код страны " + currency + ")",
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.TABLE_HEAD), IncomeService.getFont(wb, true, (short) 9))
+                StyleSaver.getStyle(wb,StyleImp.TABLE_HEAD)
         );
-        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 13));
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 15));
 
         row = sheet.createRow(rowNum.incrementAndGet());
         IncomeService.addCell(
                 row,
                 0,
                 "Доход",
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.REVENUE), IncomeService.getFont(wb, (short) 9))
+                StyleSaver.getStyle(wb, StyleImp.REVENUE)
         );
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 6));
         IncomeService.addCell(
                 row,
                 7,
                 "Налог удержан",
-                IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.EXPENDITURE), IncomeService.getFont(wb, (short) 9))
+                StyleSaver.getStyle(wb, StyleImp.EXPENDITURE)
         );
 
-        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 7, 13));
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 7, 11));
+        IncomeService.addCell(
+                row,
+                12,
+                "Расчет налога в РФ (в рублях)",
+                StyleSaver.getStyle(wb, StyleImp.DIVIDEND_RF)
+        );
 
-        IncomeService.createHead(sheet, rowNum.incrementAndGet(), 0, new String[]{"Дата", "В валюте", "Валюта", "Курс", "Код", "В рублях", "Страна"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
-        IncomeService.createHead(sheet, rowNum.get(), 7, new String[]{"Ставка", "В валюте", "Дата", "Курс", "В рублях", "Подлежит зачету", "К уплате в РФ"}, IncomeService.getCellStyleColor(wb, ExcelHelper.getColor(ColorImp.COLUMN_HEAD), IncomeService.getFont(wb, (short) 9)));
+        sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 12, 15));
+
+        IncomeService.createHead(sheet, rowNum.incrementAndGet(), 0, HEAD_REVENUE, StyleSaver.getStyle(wb, StyleImp.COLUMN_HEAD_REVENUE));
+        IncomeService.createHead(sheet, rowNum.get(), 7, HEAD_EXPENDITURE, StyleSaver.getStyle(wb, StyleImp.COLUMN_HEAD_REVENUE));
+        IncomeService.createHead(sheet, rowNum.get(), 12, HEAD_RF, StyleSaver.getStyle(wb,StyleImp.DIVIDEND_COLUMN_HEAD_RF));
         Double amount = dumpDividendRevenue(wb, sheet, rowNum.incrementAndGet(), dividendModel.getDividendRevenueModel());
-        Double amountTax = dumpDividendTax(wb, sheet, rowNum.get(), dividendModel);
+        dumpDividendTax(wb, sheet, rowNum.get(), dividendModel);
+
+        dumpDividendFR(wb, sheet, rowNum, dividendModel, lim,resultRow);
         resultRow.setRevenueAmount(resultRow.getRevenueAmount() + amount);
-        resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + amountTax);
+//        resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + amountTax);
     }
 
 
@@ -195,68 +231,167 @@ public class DumpDividend {
         return dividendModel.getAmount();
     }
 
-    private Double dumpDividendTax(Workbook wb, Sheet sheet, Integer rowNum, DividendModel dividendModel) {
+    private Double round0(Double amount) {
+        if (amount == null) {
+            return null;
+        }
+        return (double) Math.round(amount);
+    }
+
+    private void dumpDividendTax(Workbook wb, Sheet sheet, Integer rowNum, DividendModel dividendModel) {
+        DividendTaxModel dividendTaxModel = dividendModel.getDividendTaxModel();
+//        if (dividendTaxModel== null){
+//            dividendTaxModel = dividendTaxModelEmpty;
+//        }
         int cellStartRow = 7;
         Row row = sheet.getRow(rowNum);
         if (row == null) {
             row = sheet.createRow(rowNum);
         }
-        IncomeService.addCellPercent(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getAmount() / dividendModel.getDividendRevenueModel().getAmount(), IncomeService.getFontStyle(wb, (short) 9));
+        IncomeService.addCellPercent(wb, row, cellStartRow, dividendTaxModel.getAmount() / dividendModel.getDividendRevenueModel().getAmount(), IncomeService.getFontStyle(wb, (short) 9));
         cellStartRow++;
 
-        IncomeService.addCell(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getAmountInCur(), IncomeService.getFontStyle(wb, (short) 9));
+        IncomeService.addCell(wb, row, cellStartRow, dividendTaxModel.getAmountInCur(), IncomeService.getFontStyle(wb, (short) 9));
         cellStartRow++;
 
-        IncomeService.addCell(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getTimestamp());
+        IncomeService.addCell(wb, row, cellStartRow, dividendTaxModel.getTimestamp());
         cellStartRow++;
 
 
-        IncomeService.addCell(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getCourse(), IncomeService.getFontStyle(wb, (short) 9));
+        IncomeService.addCell(wb, row, cellStartRow, dividendTaxModel.getCourse(), IncomeService.getFontStyle(wb, (short) 9));
         cellStartRow++;
 
-        IncomeService.addCell(wb, row, cellStartRow, dividendModel.getDividendTaxModel().getAmount(), IncomeService.getFontStyle(wb, (short) 9));
-        cellStartRow++;
-        FinanceResultService.addCode(dividendModel.getDividendRevenueModel().getTypeOf(), -1 * dividendModel.getDividendTaxModel().getAmount());
-        double taxPay = dividendModel.getDividendRevenueModel().getAmount() * 0.1 >= dividendModel.getDividendTaxModel().getAmount()
-                ?
-                dividendModel.getDividendTaxModel().getAmount()
-                :
-                dividendModel.getDividendRevenueModel().getAmount() * 0.1;
+        IncomeService.addCell(wb, row, cellStartRow, dividendTaxModel.getAmount(), IncomeService.getFontStyle(wb, (short) 9));
 
-        IncomeService.addCell(wb, row, cellStartRow, taxPay, IncomeService.getFontStyle(wb, (short) 9));
-        FinanceResultService.addCode("credit in", taxPay);
-        double tax = dividendModel.getDividendRevenueModel().getAmount() * 0.13 - taxPay;
-        cellStartRow++;
-        IncomeService.addCell(wb, row, cellStartRow, tax, IncomeService.getFontStyle(wb, (short) 9));
-        FinanceResultService.addCode("payment", tax);
-        return taxPay;
+        FinanceResultService.addCode("DivTax", dividendTaxModel.getAmount());
     }
 
-    private Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> addDividend(List<OrderAccount> orderAccountList) {
+    private void dumpDividendFR(Workbook wb, Sheet sheet, AtomicInteger rowNum, DividendModel dividendModel, AtomicReference<Double> taxLimit,ResultRow resultRow) {
+        DividendTaxModel dividendTaxModel = dividendModel.getDividendTaxModel();
+        double amount = dividendModel.getDividendRevenueModel().getAmount();
+        double taxPay13 = 0.0;
+        double taxPay = 0.0;
+        Row rowRes = null;
+        double tax =0.0;
+        if (taxLimit.get() > 0) {
+            int cellStartRow = 12;
+            Row row = sheet.getRow(rowNum.get());
+            if (row == null) {
+                row = sheet.createRow(rowNum.get());
+            }
+//            IncomeService.addCellPercent(wb, row, cellStartRow, 0.13, IncomeService.getFontStyle(wb, (short) 9));
+//            cellStartRow++;
+            double base = amount > taxLimit.get() ? taxLimit.get() : amount;
+            taxPay13 = base * 0.13;
+            taxPay13 = round0(taxPay13);
+            IncomeService.addCell(wb, row, cellStartRow, taxPay13, IncomeService.getFontStyle(wb, (short) 9));
+
+            amount = amount - base;
+            if (amount == 0) {
+
+                taxPay = taxPay13 >= dividendTaxModel.getAmount()
+                        ?
+                        dividendTaxModel.getAmount()
+                        :
+                        taxPay13;
+
+                cellStartRow = cellStartRow + 2;
+                taxPay = round0(taxPay);
+                IncomeService.addCell(wb, row, cellStartRow, taxPay, IncomeService.getFontStyle(wb, (short) 9));
+                FinanceResultService.addCode("credit in", taxPay);
+                tax = taxPay13 - taxPay;
+                cellStartRow++;
+                IncomeService.addCell(wb, row, cellStartRow, round0(tax), IncomeService.getFontStyle(wb, (short) 9));
+                FinanceResultService.addCode("payment", tax);
+            } else {
+                rowRes = row;
+            }
+
+        }
+        if (amount > 0) {
+            int cellStartRow = 13;
+            Row row;
+            if (rowRes != null) {
+                rowNum.incrementAndGet();
+                row = rowRes;
+            } else {
+
+                row = sheet.getRow(rowNum.get());
+                if (row == null) {
+                    row = sheet.createRow(rowNum.get());
+                }
+                rowRes = row;
+            }
+
+//            IncomeService.addCellPercent(wb, row, cellStartRow, 0.15, IncomeService.getFontStyle(wb, (short) 9));
+//            double base = amount > taxLimit.get() ? taxLimit.get() : amount;
+//            cellStartRow = cellStartRow + 1;
+            double taxPay15 = amount * 0.15;
+            taxPay15 = round0(taxPay15);
+            IncomeService.addCell(wb, row, cellStartRow, taxPay15, IncomeService.getFontStyle(wb, (short) 9));
+            cellStartRow++;
+
+            taxPay = taxPay13 + taxPay15 >= dividendTaxModel.getAmount()
+                    ?
+                    dividendTaxModel.getAmount()
+                    :
+                    taxPay13 + taxPay15;
+
+            taxPay = round0(taxPay);
+            IncomeService.addCell(wb, rowRes, cellStartRow, taxPay, IncomeService.getFontStyle(wb, (short) 9));
+            FinanceResultService.addCode("credit in", taxPay);
+            tax = taxPay13 + taxPay15 - taxPay;
+            cellStartRow++;
+            tax = round0(tax);
+            IncomeService.addCell(wb, rowRes, cellStartRow, round0(tax), IncomeService.getFontStyle(wb, (short) 9));
+            FinanceResultService.addCode("payment", tax);
+        }
+
+
+        taxLimit.set(taxLimit.get() - dividendModel.getDividendRevenueModel().
+
+                getAmount());
+        resultRow.setExpenditureAmount(resultRow.getExpenditureAmount() + taxPay);
+        resultRow.setPayAmount(resultRow.getPayAmount() + tax);
+
+
+    }
+
+    private Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> addDividend(List<OrderAccount> orderAccountList, Map<String, List<ExpensesModel>> mapExpenses) {
         Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> accountCurrencyCodeDividendMap = new LinkedHashMap<>();
-        orderAccountList.forEach(orderAccount ->
-                dividendService.findAll(orderAccount, Sort.by("orderAccount", "date", "code")).forEach(dividend -> {
-                    Map<String, DividendModel> codeDividendMap = accountCurrencyCodeDividendMap
-                            .computeIfAbsent(orderAccount.getAccount(), s -> new LinkedHashMap<>())
-                            .computeIfAbsent(dividend.getCurrency(), s -> new LinkedHashMap<>())
-                            .computeIfAbsent(dividend.getDate(), timestamp -> new LinkedHashMap<>());
-                    DividendModel div = codeDividendMap.get(dividend.getCode());
-                    if (div == null) {
-                        codeDividendMap.put(dividend.getCode(),
-                                new DividendModel(
-                                        dividend.getCurrency(),
-                                        dividend.getCode(),
-                                        getDividendRevenueModel(dividend),
-                                        getDividendTaxModel(orderAccount, dividend))
-                        );
+        orderAccountList.forEach(orderAccount -> {
+            List<ExpensesModel> expensesModelList = mapExpenses.computeIfAbsent(orderAccount.getAccount(), s -> new ArrayList<>());
+            Map<String, Map<Date, List<DividendTax>>> mapCodeDateDivTax = getDividendTaxModel(orderAccount);
+            dividendService.findAll(orderAccount, Sort.by("orderAccount", "date", "code")).forEach(dividend -> {
+                Map<String, DividendModel> codeDividendMap = accountCurrencyCodeDividendMap
+                        .computeIfAbsent(orderAccount.getAccount(), s -> new LinkedHashMap<>())
+                        .computeIfAbsent(dividend.getCurrency(), s -> new LinkedHashMap<>())
+                        .computeIfAbsent(dividend.getDate(), timestamp -> new LinkedHashMap<>());
+                DividendModel div = codeDividendMap.get(dividend.getCode());
+                if (div == null) {
+                    codeDividendMap.put(dividend.getCode(),
+                            new DividendModel(
+                                    dividend.getCurrency(),
+                                    dividend.getCode(),
+                                    getDividendRevenueModel(dividend),
+                                    getDividendTaxModel(mapCodeDateDivTax, dividend))
+                    );
+                } else {
+                    if (div.getCode().equals(dividend.getCode()) && dividend.getDate().equals(div.getDividendRevenueModel().getTimestamp())) {
+                        div.getDividendRevenueModel().addAmountInCur(dividend.getAmount());
                     } else {
-                        if (div.getCode().equals(dividend.getCode()) && dividend.getDate().equals(div.getDividendRevenueModel().getTimestamp())) {
-                            div.getDividendRevenueModel().addAmountInCur(dividend.getAmount());
-                        } else {
-                            log.error("тикет {} в две даты {} и {}", dividend.getCode(), dividend.getDate(), div.getDividendRevenueModel().getTimestamp());
-                        }
+                        log.error("тикет {} в две даты {} и {}", dividend.getCode(), dividend.getDate(), div.getDividendRevenueModel().getTimestamp());
                     }
-                }));
+                }
+            });
+            mapCodeDateDivTax.forEach((account, dateListMap) ->
+                    dateListMap.forEach((date, dividendTaxes) -> {
+                        if (dividendTaxes != null) {
+                            dividendTaxes.forEach(dividendTax -> expensesModelList.add(new ExpensesModel(dividendTax)));
+                        }
+                    })
+            );
+        });
         return accountCurrencyCodeDividendMap;
     }
 
@@ -272,19 +407,42 @@ public class DumpDividend {
         return dividendRevenueModel;
     }
 
-    private DividendTaxModel getDividendTaxModel(OrderAccount orderAccount, Dividend dividend) {
-        AtomicReference<Double> amount = new AtomicReference<>(0d);
+    private Map<String, Map<Date, List<DividendTax>>> getDividendTaxModel(OrderAccount orderAccount) {
+        Map<String, Map<Date, List<DividendTax>>> mapDivTax = new HashMap<>();
         dividendTaxService
-                .findAll(orderAccount, dividend.getCode(), dividend.getDate(), Sort.by("orderAccount", "code", "date"))
-                .forEach(dividendTax -> amount.set(amount.get() + dividendTax.getAmount()));
-        amount.set(amount.get() * -1);
-        DividendTaxModel dividendRevenueModel = new DividendTaxModel(
-                dividend.getCode(),
-                dividend.getDate(),
-                amount.get(),
-                dividend.getCurrency());
-        valuteService.updateCurrObject(dividendRevenueModel);
-        return dividendRevenueModel;
+                .findAll(orderAccount, null, null, Sort.by("orderAccount", "code", "date"))
+                .forEach(dividendTax -> {
+                            List<DividendTax> list = mapDivTax
+                                    .computeIfAbsent(dividendTax.getCode(), s -> new HashMap<>())
+                                    .computeIfAbsent(dividendTax.getDate(), date -> new ArrayList<>());
+                            list.add(dividendTax);
+                        }
+                );
+        return mapDivTax;
+    }
+
+    private DividendTaxModel getDividendTaxModel(Map<String, Map<Date, List<DividendTax>>> mapDivTax, Dividend dividend) {
+        Map<Date, List<DividendTax>> mapDateDivTax = mapDivTax.get(dividend.getCode());
+        if (mapDateDivTax != null) {
+            List<DividendTax> listDivTax = mapDateDivTax.get(dividend.getDate());
+            if (listDivTax != null) {
+                AtomicReference<Double> amount = new AtomicReference<>(0d);
+                listDivTax.forEach(dividendTax ->
+                        amount.set(amount.get() + dividendTax.getAmount()));
+                amount.set(amount.get() * -1);
+                DividendTaxModel dividendRevenueModel = new DividendTaxModel(
+                        dividend.getCode(),
+                        dividend.getDate(),
+                        amount.get(),
+                        dividend.getCurrency());
+                valuteService.updateCurrObject(dividendRevenueModel);
+                mapDateDivTax.put(dividend.getDate(), null);
+                return dividendRevenueModel;
+
+            }
+
+        }
+        return DividendTaxModel.getEmpty();
     }
 
 

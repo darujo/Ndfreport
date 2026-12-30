@@ -20,10 +20,17 @@ public class PercentService {
         this.percentRepository = percentRepository;
     }
 
-    public List<Percent> findAll(OrderAccount orderAccount, String type, Sort sort) {
+    public List<Percent> findAll(OrderAccount orderAccount, String type, Boolean plus, Sort sort) {
         Specification<Percent> specification = Specification.unrestricted();
         specification = Specifications.eq(specification,"orderAccount", orderAccount);
         specification = Specifications.eq(specification,"type",type);
+        if(plus != null) {
+            if (plus) {
+                specification = Specifications.ge(specification, "amount", 0.0);
+            } else {
+                specification = Specifications.lt(specification, "amount", 0.0);
+            }
+        }
         return percentRepository.findAll(specification,sort);
     }
 

@@ -5,7 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -43,5 +43,5 @@ public class CursVal {
     private String cbrId;
 
     @Column(name = "timestamp")
-    private Timestamp timestamp;
+    private LocalDate timestamp;
 }

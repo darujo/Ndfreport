@@ -9,6 +9,36 @@ import java.util.List;
 
 
 public class Specifications {
+    public static <T> Specification<@NonNull T> ge(Specification<@NonNull T> specification, String field, Double value) {
+        if (value != null) {
+            if (specification == null) {
+                specification = ge(field, value);
+            } else {
+                specification = specification.and(ge(field, value));
+            }
+        }
+        return specification;
+    }
+
+    private static <T> Specification<@NonNull T> ge(String field, Double value) {
+        return ((root, query, criteriaBuilder) -> criteriaBuilder.greaterThanOrEqualTo(root.get(field), value));
+
+    }
+
+    public static <T> Specification<@NonNull T> lt(Specification<@NonNull T> specification, String field, Double value) {
+        if (value != null) {
+            if (specification == null) {
+                specification = lt(field, value);
+            } else {
+                specification = specification.and(lt(field, value));
+            }
+        }
+        return specification;
+    }
+
+    private static <T> Specification<@NonNull T> lt(String field, Double value) {
+        return ((root, query, criteriaBuilder) -> criteriaBuilder.lessThan(root.get(field), value));
+    }
 
     public static <T> Specification<@NonNull T> ge(Specification<@NonNull T> specification, String field, Integer value) {
         if (value != null) {
@@ -25,6 +55,7 @@ public class Specifications {
         return ((root, query, criteriaBuilder) -> criteriaBuilder.greaterThanOrEqualTo(root.get(field), value));
 
     }
+
 
     public static <T> Specification<@NonNull T> le(Specification<@NonNull T> specification, String field, Integer value) {
         if (value != null) {

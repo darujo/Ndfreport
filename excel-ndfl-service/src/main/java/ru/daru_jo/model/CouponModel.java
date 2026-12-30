@@ -3,13 +3,17 @@ package ru.daru_jo.model;
 import lombok.Getter;
 import lombok.Setter;
 import ru.daru_jo.entity.Bond;
+import ru.daru_jo.entity.Movement;
+import ru.daru_jo.type.AssetType;
+import ru.daru_jo.type.DealType;
 
 import java.sql.Timestamp;
 @Getter
-public class CouponModel implements CurrencyModel{
+public class CouponModel implements CurrencyModel, Movement {
     private final String code;
     private final Timestamp timestamp;
-    private final Double amountInCur;
+    @Setter
+    private Double amountInCur;
     private final String currencyName;
     @Setter
     private String currencyCode;
@@ -30,4 +34,33 @@ public class CouponModel implements CurrencyModel{
     }
 
 
+    @Override
+    public String getCategory() {
+        return DealType.FOND.toString();
+    }
+
+    @Override
+    public String getType() {
+        return AssetType.BONDS.toString();
+    }
+
+    @Override
+    public String getCompanyName() {
+        return code;
+    }
+
+    @Override
+    public Double getPrice() {
+        return null;
+    }
+
+    @Override
+    public Double getQuantity() {
+        return null;
+    }
+
+    @Override
+    public Double getCommission() {
+        return null;
+    }
 }

@@ -14,7 +14,8 @@ public class MovementModel implements CurrencyModel {
     private final Double price;
     private final Double quantity;
     private Double quantityDistributed;
-    private final Double amountInCur;
+    @Setter
+    private Double amountInCur;
     @Setter
     private String currencyCode = "";
     private final String currencyName;
@@ -47,22 +48,23 @@ public class MovementModel implements CurrencyModel {
                          String code,
                          String typeOf,
                          Double amountInCur) {
-        if (price != null && amountInCur != null) {
-            throw new RuntimeException(operationType.toString() + " цена и стоимость не  может быть одновременно");
-        }
+
         this.operationType = operationType;
         this.timestamp = timestamp;
         this.price = price;
         this.quantity = quantity;
         this.quantityDistributed = quantity;
-        this.amountInCur = price == null ? amountInCur : price * quantity;
+        this.amountInCur = amountInCur == null ? (price== null ? null : price * quantity ) : amountInCur;
         this.currencyName = currencyName;
         this.code = code;
         this.typeOf = typeOf;
     }
 
-    public Double useQuantity(Double quantity){
-        if (quantityDistributed >= quantity){
+    public Double useQuantity(Double quantity) {
+        if (quantityDistributed == null) {
+            return 0d;
+        }
+        if (quantityDistributed >= quantity) {
             quantityDistributed = quantityDistributed - quantity;
             quantity = 0d;
         } else {
@@ -73,7 +75,7 @@ public class MovementModel implements CurrencyModel {
     }
 
     public Double getCourse() {
-        if (currencyCode== null){
+        if (currencyCode == null) {
             return null;
         }
         return course;

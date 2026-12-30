@@ -9,7 +9,8 @@ import java.sql.Timestamp;
 public class DividendTaxModel implements CurrencyModel{
     private final String code;
     private final Timestamp timestamp;
-    private final Double amountInCur;
+    @Setter
+    private Double amountInCur;
     private final String currencyName;
     @Setter
     private String currencyCode;
@@ -23,5 +24,14 @@ public class DividendTaxModel implements CurrencyModel{
         this.timestamp = timestamp;
         this.amountInCur = amountInCur;
         this.currencyName = currencyName;
+    }
+    private static DividendTaxModel empty;
+    public static DividendTaxModel getEmpty (){
+        if(empty == null){
+
+            empty = new DividendTaxModel(null,null,0.0,null);
+            empty.amount = 0.0;
+        }
+        return empty;
     }
 }

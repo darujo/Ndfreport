@@ -1,10 +1,13 @@
 package ru.daru_jo.service.db;
 
+import lombok.extern.slf4j.Slf4j;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
+@Slf4j
 public class FinanceResultService {
     private final static ThreadLocal<Map<String, Double>> codePlus = new ThreadLocal<>();
     private final static ThreadLocal<Map<String, Double>> codeMinus = new ThreadLocal<>();
@@ -25,6 +28,8 @@ public class FinanceResultService {
 
     private static void addCodePlus(String code, double amount) {
         addCode(codePlus.get(), code, amount);
+
+//        log.warn("{} ==== {}  +  {}",code, codePlus.get().get(code),amount);
     }
 
     private static void addCodeMinus(String code, double amount) {
@@ -32,7 +37,9 @@ public class FinanceResultService {
     }
 
     private static void addCode(Map<String, Double> codeMap, String code, double amount) {
+
         codeMap.merge(code, amount, Double::sum);
+
     }
 
     public static void delCode(){
