@@ -51,7 +51,7 @@ public class OrderAccountService {
     public Order delete(Order order) {
         findAll(order, null).forEach(this::delete);
         order.setOrderAccountList(new ArrayList<>());
-        return orderService.save(order);
+        return orderService.save(order,false);
 
     }
 
@@ -70,7 +70,7 @@ public class OrderAccountService {
         if(findAll(order,year).isEmpty()) {
             if(order.getYearList() != null) {
                 order.getYearList().remove(year);
-                orderService.save(order);
+                orderService.save(order,false);
             }
         }
     }

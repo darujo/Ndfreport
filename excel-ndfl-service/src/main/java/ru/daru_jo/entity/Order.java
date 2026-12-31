@@ -1,8 +1,10 @@
 package ru.daru_jo.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
 import ru.daru_jo.type.OrderStatusType;
 
 import java.sql.Timestamp;
@@ -13,6 +15,7 @@ import java.util.List;
 @Data
 @Entity
 @Table(name = "order_ndfl")
+@AllArgsConstructor
 public class Order {
     @Id
     @Column(name = "id")
@@ -36,17 +39,18 @@ public class Order {
     @Column(name = "delim_double")
     private String delimDouble;
 
-    @Column (name = "status")
+    @Column(name = "status")
     private String status;
 
-    public Order(String userNik,String delimDouble,String status) {
+    public Order(String userNik, String delimDouble, String status) {
         this.userNik = userNik;
         this.timestamp = new Timestamp(System.currentTimeMillis());
         this.orderAccountList = new ArrayList<>();
         this.delimDouble = delimDouble;
         this.status = status;
     }
-    public Order(Long id, String userNik,String delimDouble,String status) {
+
+    public Order(Long id, String userNik, String delimDouble, String status) {
         this.id = id;
         this.userNik = userNik;
         this.timestamp = new Timestamp(System.currentTimeMillis());

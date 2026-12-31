@@ -94,7 +94,7 @@ public class PayService {
         Pay pay = payRepository.findByOrderId(orderId).orElseThrow(() -> new ResourceNotFoundRunTime("Не найден запрос платежа с id = " + orderId));
         if(!pay.getHash().equals(getHash(pay))){
             setHash(pay);
-            payRepository.save(pay);
+            save(pay);
         }
         return pay;
     }
@@ -122,7 +122,7 @@ public class PayService {
         pay.setIncCurrLabel(incCurrLabel);
         pay.setPaymentMethod(paymentMethod);
         pay.setCompleted(true);
-        payRepository.save(pay);
+        save(pay);
         return true;
     }
 

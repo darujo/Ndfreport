@@ -27,32 +27,40 @@ public class IncomeService {
     private DumpFinance dumpFinance;
     private DumpTax dumpTax;
 
-    public Workbook dump( List<OrderAccount> orderAccountList, String year) {
+    public Workbook dump(List<OrderAccount> orderAccountList, String year) {
+
         Workbook wb = ExcelHelper.createWorkbook();
+        try {
 
-        //readWorkbookResource("otchet.xlsx");
-        Sheet sheetTax = ExcelHelper.createNewList(wb, "Налоговый лист", true);
 
-        Sheet sheetFinance = ExcelHelper.createNewList(wb, "Финансовый результат");
-        Sheet sheetDeal = ExcelHelper.createNewList(wb, "Сделки", true);
-        Sheet sheet = ExcelHelper.createNewList(wb, "Купоны", true);
-        dumpCoupon.dump(wb, sheet, orderAccountList, year);
-        Map<String, List<ExpensesModel>> mapExpenses = new HashMap<>();
-        sheet = ExcelHelper.createNewList(wb, "Дивиденды", true);
-        dumpDividend.dump(wb, sheet, orderAccountList, year, mapExpenses);
-        sheet = ExcelHelper.createNewList(wb, "Проценты", true);
-        dumpPercent.dump(wb, sheet, orderAccountList, year
+            StyleSaver.newWb(wb);
+            //readWorkbookResource("otchet.xlsx");
+            Sheet sheetTax = ExcelHelper.createNewList(wb, "Налоговый лист", true);
+
+            Sheet sheetFinance = ExcelHelper.createNewList(wb, "Финансовый результат");
+            Sheet sheetDeal = ExcelHelper.createNewList(wb, "Сделки", true);
+            Sheet sheet = ExcelHelper.createNewList(wb, "Купоны", true);
+            dumpCoupon.dump(wb, sheet, orderAccountList, year);
+            Map<String, List<ExpensesModel>> mapExpenses = new HashMap<>();
+            sheet = ExcelHelper.createNewList(wb, "Дивиденды", true);
+            dumpDividend.dump(wb, sheet, orderAccountList, year, mapExpenses);
+            sheet = ExcelHelper.createNewList(wb, "Проценты", true);
+            dumpPercent.dump(wb, sheet, orderAccountList, year
 //                , mapExpenses
-        );
-        sheet = ExcelHelper.createNewList(wb, "Общие расходы", true);
-        Move move = dumpDeal.addMove(orderAccountList);
+            );
+            sheet = ExcelHelper.createNewList(wb, "Общие расходы", true);
+            Move move = dumpDeal.addMove(orderAccountList);
 
-        move.workExpenses(mapExpenses);
-        double amount = dumpExpenses.dump(wb, sheet, orderAccountList, year, mapExpenses);
-        dumpDeal.dump(wb, sheetDeal, move, year, amount);
-        dumpFinance.dump(wb, sheetFinance, year);
-        dumpTax.dump(wb, sheetTax, year);
-        FinanceResultService.delCode();
+            move.workExpenses(mapExpenses);
+            double amount = dumpExpenses.dump(wb, sheet, orderAccountList, year, mapExpenses);
+            dumpDeal.dump(wb, sheetDeal, move, year, amount);
+            dumpFinance.dump(wb, sheetFinance, year);
+            dumpTax.dump(wb, sheetTax, year);
+            FinanceResultService.delCode();
+        } finally {
+            StyleSaver.delWb(wb);
+        }
+
         return wb;
     }
 
@@ -163,11 +171,9 @@ public class IncomeService {
     }
 
 
-
     public static Font getFont(Workbook wb, IndexedColors colorNumText, Boolean bold, Short height) {
         return ExcelHelper.getFont(wb, colorNumText, "Arial", bold, height);
     }
-
 
 
     public static CellStyle getCellStyleColor(Workbook wb, Font font) {
@@ -178,12 +184,8 @@ public class IncomeService {
         return getCellStyleColor(wb, null, font, null, null, wrapText);
     }
 
-    public static CellStyle getCellStyleColor(Workbook wb, Color color, Font font) {
-        return getCellStyleColor(wb, color, font, null, null, null);
-    }
-
     public static CellStyle getCellStyleColor(Workbook wb, Color color, Font font, HorizontalAlignment horizontalAlignment, VerticalAlignment verticalAlignment, Boolean wrapText) {
-        return ExcelHelper.getCellStyleColor( wb, color, font, horizontalAlignment, verticalAlignment, wrapText);
+        return ExcelHelper.getCellStyleColor(wb, color, font, horizontalAlignment, verticalAlignment, wrapText);
     }
 
     @Autowired

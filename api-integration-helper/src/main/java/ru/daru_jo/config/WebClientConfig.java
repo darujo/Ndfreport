@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.http.codec.multipart.DefaultPartHttpMessageReader;
 import org.springframework.http.codec.multipart.MultipartHttpMessageReader;
+import org.springframework.web.reactive.function.client.ExchangeStrategies;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.netty.http.client.HttpClient;
 import ru.daru_jo.properties.PropertyConnectionInterface;
@@ -33,12 +34,17 @@ public class WebClientConfig {
         }
         DefaultPartHttpMessageReader partReader = new DefaultPartHttpMessageReader();
         // можно настроить лимиты (размер в памяти, на диск и т. п.)
-        partReader.setMaxInMemorySize(1 * 1024 * 1024);
+        partReader.setMaxInMemorySize(16 * 1024 * 1024);
         partReader.setMaxDiskUsagePerPart(100L * 1024 * 1024);
 
         return WebClient
                 .builder()
                 .baseUrl(propertyConnection.getUrl())
+                .exchangeStrategies(ExchangeStrategies.builder()
+                        .codecs(configurer -> configurer
+                                .defaultCodecs()
+                                .maxInMemorySize(16 * 1024 * 1024)) // 16 МБ
+                        .build())
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
                 // todo вынести на параметр
                 .codecs(configurer -> configurer.customCodecs()

@@ -110,8 +110,18 @@ public class FileService {
                 && files != null && !files.isEmpty()){
             throw new ru.daru_jo.exceptions.ResourceNotFoundRunTime("Файлы можно добавлять только в новый заказ");
         }
+
+        if (order.getId() == null){
+            // Создадим заказ, чтобы получить id, и сделаем клон чтобы сработала смена статуса
+
+                order = orderService.save(order,false);
+
+        }
         saveFiles(order, files);
-        return orderService.save(order);
+        if(order.getStatus().equals(OrderStatusType.NEW.toString())) {
+            order.setStatus(OrderStatusType.LOAD);
+        }
+        return orderService.save(order,true);
 
     }
 

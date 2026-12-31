@@ -27,11 +27,10 @@ public class OrderService {
     private OrderRepository orderRepository;
     private PayServiceIntegration payServiceIntegration;
 
-    public Order save(Order order) {
+    public Order save(Order order, boolean nextStatus) {
 //        checkOrder(order, admin);
-        boolean status = !getOrder(order.getId()).getStatus().equals(order.getStatus());
         order = orderRepository.save(order);
-        if(status) {
+        if (nextStatus) {
             ScheduleService.getInstance().nextStatus(order);
         }
         return order;
@@ -141,7 +140,7 @@ public class OrderService {
     public void setStatus(Order order, OrderStatusType orderStatus) {
         order = getOrder(order.getId());
         order.setStatus(orderStatus);
-        save(order);
+        save(order,true);
     }
 
     public String getStatus(Long orderId) {

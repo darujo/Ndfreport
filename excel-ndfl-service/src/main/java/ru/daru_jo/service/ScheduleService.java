@@ -43,17 +43,20 @@ public class ScheduleService implements AutoCloseable {
     public static ScheduleService getInstance() {
         return INSTANCE;
     }
-
+    private static int minute;
     @PostConstruct
     public void init() {
         INSTANCE = this;
-//        for (OrderStatusType statusType : OrderStatusType.values()) {
-//            Consumer<Order> consumer = statusCalc(statusType);
-//            if (consumer != null) {
-//                List<Order> orderList = orderService.findAll(statusType);
-//                orderList.forEach(consumer);
-//            }
-//        }
+        for (OrderStatusType statusType : OrderStatusType.values()) {
+            Consumer<Order> consumer = statusCalc(statusType);
+            if (consumer != null) {
+                List<Order> orderList = orderService.findAll(statusType);
+
+                orderList.forEach(consumer);
+                minute ++;
+            }
+        }
+        minute=3;
     }
 
     public void nextStatus(@NonNull Order order) {
@@ -100,7 +103,7 @@ public class ScheduleService implements AutoCloseable {
     }
 
     private void addTask(RunnableNotException runnable) {
-        executor.schedule(runnable, 1, TimeUnit.SECONDS);
+        executor.schedule(runnable,minute , TimeUnit.MINUTES);
     }
 
 
@@ -120,7 +123,7 @@ public class ScheduleService implements AutoCloseable {
                             orderAccount.setOrder(order);
                             orderAccountService.save(orderAccount);
                             order.getOrderAccountList().add(orderAccount);
-                            orderService.save(order);
+                            orderService.save(order,false);
 
                             try {
                                 byte[] bytes = fileService.getFile(fileDto.getId());
@@ -149,6 +152,7 @@ public class ScheduleService implements AutoCloseable {
 
                 } else {
                     order.setCount(count.get());
+                    orderService.save(order, false);
                     orderService.setStatus(order, OrderStatusType.CALCULATE);
                 }
             } catch (RuntimeException ex) {
@@ -185,7 +189,7 @@ public class ScheduleService implements AutoCloseable {
                                                         order.getUserNik())
                                                 .stream()
                                                 .filter(order1 ->
-                                                        orderService.getPay(order1).getIsCompleted())
+                                                        orderService.getPay(order1) != null && orderService.getPay(order1).getIsCompleted())
                                                 .toList(), year))));
 //        nextStatus(order);
     }
