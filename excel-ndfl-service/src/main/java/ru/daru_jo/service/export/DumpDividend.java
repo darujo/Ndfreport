@@ -19,7 +19,7 @@ import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.db.ValuteService;
 import ru.daru_jo.type.StyleImp;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -61,7 +61,7 @@ public class DumpDividend {
         );
 
         sheet.addMergedRegion(new CellRangeAddress(0, 1, 0, 15));
-        Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> accountCurrencyDateCodeDividendMap = addDividend(orderAccountList, mapExpenses);
+        Map<String, Map<String, Map<LocalDate, Map<String, DividendModel>>>> accountCurrencyDateCodeDividendMap = addDividend(orderAccountList, mapExpenses);
         AtomicInteger rowNum = new AtomicInteger(1);
         AtomicReference<Double> lim = new AtomicReference<>(2400000.0);
 
@@ -88,12 +88,12 @@ public class DumpDividend {
         sheet.setColumnWidth(15, 9 * 256);
     }
 
-    private void dumpAccount(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, Map<String, Map<Timestamp, Map<String, DividendModel>>> currencyDateCodeDividendMap, AtomicReference<Double> lim) {
+    private void dumpAccount(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, Map<String, Map<LocalDate, Map<String, DividendModel>>> currencyDateCodeDividendMap, AtomicReference<Double> lim) {
         currencyDateCodeDividendMap.forEach((currency, dateCodeDividendModelMap) ->
                 dumpCurrency(wb, sheet, rowNum, account, currency, currencyDateCodeDividendMap.get(currency), lim));
     }
 
-    private void dumpCurrency(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, String currency, Map<Timestamp, Map<String, DividendModel>> dateCodeDividendModelMap, AtomicReference<Double> lim) {
+    private void dumpCurrency(Workbook wb, Sheet sheet, AtomicInteger rowNum, String account, String currency, Map<LocalDate, Map<String, DividendModel>> dateCodeDividendModelMap, AtomicReference<Double> lim) {
         rowNum.incrementAndGet();
         Row row = sheet.createRow(rowNum.incrementAndGet());
 
@@ -357,11 +357,11 @@ public class DumpDividend {
 
     }
 
-    private Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> addDividend(List<OrderAccount> orderAccountList, Map<String, List<ExpensesModel>> mapExpenses) {
-        Map<String, Map<String, Map<Timestamp, Map<String, DividendModel>>>> accountCurrencyCodeDividendMap = new LinkedHashMap<>();
+    private Map<String, Map<String, Map<LocalDate, Map<String, DividendModel>>>> addDividend(List<OrderAccount> orderAccountList, Map<String, List<ExpensesModel>> mapExpenses) {
+        Map<String, Map<String, Map<LocalDate, Map<String, DividendModel>>>> accountCurrencyCodeDividendMap = new LinkedHashMap<>();
         orderAccountList.forEach(orderAccount -> {
             List<ExpensesModel> expensesModelList = mapExpenses.computeIfAbsent(orderAccount.getAccount(), s -> new ArrayList<>());
-            Map<String, Map<Date, List<DividendTax>>> mapCodeDateDivTax = getDividendTaxModel(orderAccount);
+            Map<String, Map<LocalDate, List<DividendTax>>> mapCodeDateDivTax = getDividendTaxModel(orderAccount);
             dividendService.findAll(orderAccount, Sort.by("orderAccount", "date", "code")).forEach(dividend -> {
                 Map<String, DividendModel> codeDividendMap = accountCurrencyCodeDividendMap
                         .computeIfAbsent(orderAccount.getAccount(), s -> new LinkedHashMap<>())
@@ -407,8 +407,8 @@ public class DumpDividend {
         return dividendRevenueModel;
     }
 
-    private Map<String, Map<Date, List<DividendTax>>> getDividendTaxModel(OrderAccount orderAccount) {
-        Map<String, Map<Date, List<DividendTax>>> mapDivTax = new HashMap<>();
+    private Map<String, Map<LocalDate, List<DividendTax>>> getDividendTaxModel(OrderAccount orderAccount) {
+        Map<String, Map<LocalDate, List<DividendTax>>> mapDivTax = new HashMap<>();
         dividendTaxService
                 .findAll(orderAccount, null, null, Sort.by("orderAccount", "code", "date"))
                 .forEach(dividendTax -> {
@@ -421,8 +421,8 @@ public class DumpDividend {
         return mapDivTax;
     }
 
-    private DividendTaxModel getDividendTaxModel(Map<String, Map<Date, List<DividendTax>>> mapDivTax, Dividend dividend) {
-        Map<Date, List<DividendTax>> mapDateDivTax = mapDivTax.get(dividend.getCode());
+    private DividendTaxModel getDividendTaxModel(Map<String, Map<LocalDate, List<DividendTax>>> mapDivTax, Dividend dividend) {
+        Map<LocalDate, List<DividendTax>> mapDateDivTax = mapDivTax.get(dividend.getCode());
         if (mapDateDivTax != null) {
             List<DividendTax> listDivTax = mapDateDivTax.get(dividend.getDate());
             if (listDivTax != null) {

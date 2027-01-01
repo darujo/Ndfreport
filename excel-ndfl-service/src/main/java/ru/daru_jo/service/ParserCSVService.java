@@ -12,9 +12,7 @@ import ru.daru_jo.type.AssetType;
 import ru.daru_jo.type.OperationType;
 
 import java.io.Reader;
-import java.sql.Timestamp;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
@@ -39,8 +37,9 @@ public class ParserCSVService {
     @Transactional
     public int readDataLineByLine(OrderAccount orderAccount, Reader reader, String delimDouble) {
         loadDividend.set(false);
+        orderAccount.setError(null);
         this.delimDouble.set(delimDouble);
-        Map<String, Map<Timestamp, Fees>> mapFees = new HashMap<>();
+        Map<String, Map<LocalDate, Fees>> mapFees = new HashMap<>();
         int count = 0;
         try {
             CSVReader csvReader = new CSVReader(reader);
@@ -51,14 +50,20 @@ public class ParserCSVService {
                     count = count + parserLine(orderAccount, nextRecord, mapFees);
                 } catch (Exception e) {
                     orderAccount.setError(e.getMessage());
+                    orderAccountService.save(orderAccount);
                     log.error(Arrays.toString(nextRecord));
                     log.error(e.getMessage(), e);
                 }
-
             }
+            if(orderAccount.getError() == null) {
+                orderAccountService.save(orderAccount);
+            }
+
+
         } catch (Exception e) {
             orderAccount.setError(e.getMessage());
             log.error(e.getMessage(), e);
+            orderAccountService.save(orderAccount);
         }
         mapFees
                 .values()
@@ -71,7 +76,7 @@ public class ParserCSVService {
     }
 
 
-    private int parserLine(OrderAccount orderAccount, String[] nextRecord, Map<String, Map<Timestamp, Fees>> mapFees) {
+    private int parserLine(OrderAccount orderAccount, String[] nextRecord, Map<String, Map<LocalDate, Fees>> mapFees) {
 
         if (nextRecord.length > 3) {
             if (nextRecord[0].equals("Сделки") || nextRecord[0].equals("Trades")) {
@@ -156,7 +161,7 @@ public class ParserCSVService {
         if (record[2].equals("Stocks")) {
             Expenses expenses = new Expenses(
                     record[6],
-                    getDateForDateTime(record[4]),
+                    getLDForDateTime(record[4]),
                     parsDouble(record[9]),
                     record[3],
                     orderAccount,
@@ -185,7 +190,7 @@ public class ParserCSVService {
             Percent percent = new Percent(
                     null,
                     record[4],
-                    getDateForDate(record[3]),
+                    getLDForDate(record[3]),
                     parsDouble(record[5]),
                     record[2],
                     orderAccount,
@@ -209,7 +214,7 @@ public class ParserCSVService {
                 && !record[1].equals("Header")) {
             Expenses expenses = new Expenses(
                     record[4],
-                    getDateForDate(record[3]),
+                    getLDForDate(record[3]),
                     parsDouble(record[5]),
                     record[2],
                     orderAccount,
@@ -227,13 +232,13 @@ public class ParserCSVService {
      * Fees,Data  ,Other Fees,USD     ,2022-01-04,K******2K:Global Snapshot for Dec 2021,-0.03
      * Fees,Data  ,Other Fees,USD     ,2022-01-04,K******2K:Global Snapshot for Dec 2021,0.03
      */
-    private int saveFees(String[] record, Map<String, Map<Timestamp, Fees>> mapFees) {
+    private int saveFees(String[] record, Map<String, Map<LocalDate, Fees>> mapFees) {
         if (!record[6].equals("Amount")
                 && !record[2].startsWith("Total")
                 && !record[1].startsWith("Notes")) {
 
             double amount = parsDouble(record[6]);
-            if (addFees(mapFees, record[5], getDateForDate(record[4]), amount, record[3])) {
+            if (addFees(mapFees, record[5], getLDForDate(record[4]), amount, record[3])) {
                 printRecord(record);
             } else {
                 printRecordError(record);
@@ -243,9 +248,9 @@ public class ParserCSVService {
         return 0;
     }
 
-    private boolean addFees(Map<String, Map<Timestamp, Fees>> mapFees, String code, Timestamp date, double amount, String currency) {
+    private boolean addFees(Map<String, Map<LocalDate, Fees>> mapFees, String code, LocalDate date, double amount, String currency) {
         String codeSave = code.replace("Cancel[", "").replace("]", "").toLowerCase();
-        Map<Timestamp, Fees> dateFeesMap = mapFees.computeIfAbsent(codeSave, s -> new HashMap<>());
+        Map<LocalDate, Fees> dateFeesMap = mapFees.computeIfAbsent(codeSave, s -> new HashMap<>());
 
         if (code.startsWith("Cancel")) {
             boolean flag = false;
@@ -320,7 +325,7 @@ public class ParserCSVService {
             Percent percent = new Percent(
                     null,
                     record[4],
-                    getDateForDate(record[3]),
+                    getLDForDate(record[3]),
                     parsDouble(record[5]),
                     record[2],
                     orderAccount,
@@ -358,7 +363,7 @@ public class ParserCSVService {
         Bond bond = new Bond(
                 null,
                 bondCode,
-                getDateForDate(record[5]),
+                getLDForDate(record[5]),
                 parsDouble(record[7]),
                 record[3],
                 orderAccount,
@@ -375,7 +380,7 @@ public class ParserCSVService {
         Bond bond = new Bond(
                 null,
                 code,
-                getDateForDateTime(record[5]),
+                getLDForDateTime(record[5]),
                 record[3],
                 orderAccount,
                 OperationType.BOND_FULL_CALL.toString(),
@@ -397,7 +402,7 @@ public class ParserCSVService {
         Dividend dividend = new Dividend(
                 null,
                 getCodeDividend(record[4]),
-                getDateForDate(record[3]),
+                getLDForDate(record[3]),
                 parsDouble(record[5]),
                 record[2],
                 getCountryDividend(record[4]),
@@ -416,7 +421,7 @@ public class ParserCSVService {
      *                     Withholding Tax,Data  ,EUR     ,2024-08-05,Withholding @ 20% on CYEP Income for Jul-2024               ,-3.1  ,
      */
     private int saveDividendTax(OrderAccount orderAccount, String[] record) {
-        LocalDate localDate = getDTForDate(record[3]);
+        LocalDate localDate = getLDForDate(record[3]);
         if (LocalDate.of(Integer.parseInt(orderAccount.getYear()), 1, 1).isAfter(localDate)
                 || LocalDate.of(Integer.parseInt(orderAccount.getYear()), 12, 31).isBefore(localDate)) {
             return 0;
@@ -424,7 +429,7 @@ public class ParserCSVService {
         DividendTax dividendTax = new DividendTax(
                 null,
                 getCodeDividendTax(record[4]),
-                getDateForDate(record[3]),
+                getLDForDate(record[3]),
                 parsDouble(record[5]),
                 record[2],
                 orderAccount);
@@ -472,7 +477,7 @@ public class ParserCSVService {
         Bond coupon = new Bond
                 (null,
                         code,
-                        getDateForDate(record[3]),
+                        getLDForDate(record[3]),
                         parsDouble(record[5]),
                         record[2],
                         orderAccount,
@@ -487,7 +492,7 @@ public class ParserCSVService {
         Bond bond = new Bond
                 (null,
                         record[4],
-                        getDateForDate(record[3]),
+                        getLDForDate(record[3]),
                         parsDouble(record[5]),
                         record[2],
                         orderAccount,
@@ -540,7 +545,7 @@ public class ParserCSVService {
                     record[3],
                     record[4],
                     getCodeBeforeDate(record[5]),
-                    getDateForDateTime(record[6]),
+                    getLDForDateTime(record[6]),
                     -1 * parsDouble(record[8].replace(",", "")),
                     parsDouble(record[9]) / (assetType.getAssetCategory().equals("Bonds") ? 100 : 1),
                     parsDouble(record[11]),
@@ -575,7 +580,7 @@ public class ParserCSVService {
                     record[3],
                     record[4],
                     record[5],
-                    getDateForDate(record[6]),
+                    getLDForDate(record[6]),
                     parsDouble(record[8]),
                     parsDouble(record[9]),
                     parsDouble(record[13]),
@@ -617,23 +622,11 @@ public class ParserCSVService {
 //        return operationType.getParsText().stream().anyMatch(text1 ->{ text ="dd",text::startsWith});
     }
 
-    private Timestamp getDateForDateTime(String s) {
-        return Timestamp.valueOf(s.substring(0, 10) + s.substring(11));
+    private LocalDate getLDForDateTime(String s) {
+        return LocalDate.parse(s.substring(0, 10) );
     }
 
-    private LocalDateTime getLDTForDateTime(String s) {
-        return LocalDateTime.parse(s.substring(0, 10) + s.substring(11));
-    }
-
-    private Timestamp getDateForDate(String s) {
-        return Timestamp.valueOf(s + " 00:00:00");
-    }
-
-    private LocalDateTime getLDTForDate(String s) {
-        return LocalDateTime.parse(s + " 00:00:00");
-    }
-
-    private LocalDate getDTForDate(String s) {
+    private LocalDate getLDForDate(String s) {
         return LocalDate.parse(s);
     }
 

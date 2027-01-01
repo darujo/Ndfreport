@@ -1,7 +1,13 @@
 package ru.daru_jo.specifications;
 
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.Arrays;
 import java.util.Date;
@@ -9,6 +15,75 @@ import java.util.List;
 
 
 public class Specifications {
+    public static <T> Page<T> findAll(JpaSpecificationExecutor<T> repository, Integer page, Integer size, Specification<T> specification, String sortStr) {
+        Sort sort = null;
+        if (sortStr != null && !sortStr.isBlank()) {
+            sort = Sort.by(sortStr);
+        }
+        return findAll(repository, page, size, specification, sort);
+    }
+
+    public static <T> Page<T> findAll(JpaSpecificationExecutor<T> repository, Integer page, Integer size, Specification<T> specification, List<String> sortStr) {
+        Sort sort = parseSort(sortStr);
+
+        return findAll(repository, page, size, specification, sort);
+    }
+
+    public static @Nullable Sort parseSort(List<String> sortStr) {
+        Sort sort = null;
+        if (sortStr != null) {
+            String direction = sortStr.get(sortStr.size() - 1);
+            if (direction.equalsIgnoreCase("asc") || direction.equalsIgnoreCase("desc")) {
+                String[] type = {};
+                sort = getSort(sortStr.toArray(type), null);
+            } else {
+                for (String sortField : sortStr) {
+                    sort = getSort(sortField.split(","), sort);
+                }
+            }
+        }
+        return sort;
+    }
+
+    private static Sort getSort(String[] sortStr, Sort sort) {
+        String direction = sortStr[sortStr.length - 1];
+        Sort.Direction directionSort;
+        boolean lastDir = direction.equalsIgnoreCase("asc");
+        if (direction.equalsIgnoreCase("desc")) {
+            directionSort = Sort.Direction.DESC;
+            lastDir = true;
+        } else {
+            directionSort = Sort.Direction.ASC;
+        }
+
+        for (int i = 0; i < sortStr.length - (lastDir ? 1 : 0); i++) {
+            String sortField = sortStr[i];
+            sort = sort == null ? Sort.by(
+                    directionSort,
+                    sortField) :
+                    sort.and(Sort.by(
+                            directionSort,
+                            sortField));
+        }
+        return sort;
+    }
+
+    public static <T> Page<T> findAll(JpaSpecificationExecutor<T> repository, Integer page, Integer size, Specification<T> specification, Sort sort) {
+        if (sort == null) {
+            if (page != null && size != null) {
+                return repository.findAll(specification, PageRequest.of(page, size));
+            } else {
+                return new PageImpl<>(repository.findAll(specification));
+            }
+        } else {
+            if (page != null && size != null) {
+                return repository.findAll(specification, PageRequest.of(page, size, sort));
+            } else {
+                return new PageImpl<>(repository.findAll(specification, sort));
+            }
+        }
+
+    }
 
     public static <T> Specification<@NonNull T> ge(Specification<@NonNull T> specification, String field, Integer value) {
         if (value != null) {

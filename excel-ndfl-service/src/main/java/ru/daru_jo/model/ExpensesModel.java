@@ -5,12 +5,12 @@ import lombok.Setter;
 import ru.daru_jo.entity.DividendTax;
 import ru.daru_jo.entity.Expenses;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 @Getter
 public class ExpensesModel implements CurrencyModel {
     private final String description;
-    private final Timestamp Timestamp;
+    private final LocalDate Timestamp;
     @Setter
     private Double amountInCur;
     private final String currencyName;
@@ -38,7 +38,7 @@ public class ExpensesModel implements CurrencyModel {
         this(name, expenses.getTimestamp(), -1 * expenses.getAmountInCur(), expenses.getCurrencyName(), "");
     }
 
-    public ExpensesModel(String code, Timestamp timestamp, Double amountInCur, String currencyName, String typeOfCode) {
+    public ExpensesModel(String code, LocalDate timestamp, Double amountInCur, String currencyName, String typeOfCode) {
         this.description = code;
         Timestamp = timestamp;
         this.amountInCur = amountInCur;

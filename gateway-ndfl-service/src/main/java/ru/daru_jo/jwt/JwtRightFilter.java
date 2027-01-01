@@ -82,11 +82,11 @@ public abstract class JwtRightFilter extends AbstractGatewayFilterFactory<JwtRig
         }
         ServerHttpRequest serverHttpRequest = new ServerHttpRequestImpl(builder.build());
         MultiValueMap<String, String> params = serverHttpRequest.getQueryParams();
-//        try {
-//            params.add("system_project", Long.toString(claims.get("project", Long.class)));
-//        } catch (RuntimeException ignored) {
-//
-//        }
+        try {
+            params.add("system_admin", Boolean.toString(claims.get("admin", Boolean.class)));
+        } catch (RuntimeException ignored) {
+
+        }
 //        try {
 //            params.add("system_project_code", claims.get("project_code", String.class));
 //        } catch (RuntimeException ignored) {

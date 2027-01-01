@@ -5,7 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -20,7 +20,7 @@ public class Dividend {
     @Column(name = "code")
     private String code;
     @Column(name = "date")
-    private Timestamp date;
+    private LocalDate date;
     @Column(name = "amount")
     private Double amount;
     @Column(name = "currency")

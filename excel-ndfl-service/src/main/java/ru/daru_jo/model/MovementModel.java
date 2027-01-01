@@ -5,12 +5,14 @@ import lombok.Setter;
 import ru.daru_jo.type.OperationType;
 
 
-import java.sql.Timestamp;
+
+import java.time.LocalDate;
+
 
 @Getter
 public class MovementModel implements CurrencyModel {
     private final OperationType operationType;
-    private final Timestamp timestamp;
+    private final LocalDate timestamp;
     private final Double price;
     private final Double quantity;
     private Double quantityDistributed;
@@ -41,7 +43,7 @@ public class MovementModel implements CurrencyModel {
     }
 
     public MovementModel(OperationType operationType,
-                         Timestamp timestamp,
+                         LocalDate timestamp,
                          Double price,
                          Double quantity,
                          String currencyName,

@@ -7,11 +7,12 @@ import ru.daru_jo.entity.Movement;
 import ru.daru_jo.type.AssetType;
 import ru.daru_jo.type.DealType;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
+
 @Getter
 public class CouponModel implements CurrencyModel, Movement {
     private final String code;
-    private final Timestamp timestamp;
+    private final LocalDate timestamp;
     @Setter
     private Double amountInCur;
     private final String currencyName;
@@ -26,7 +27,7 @@ public class CouponModel implements CurrencyModel, Movement {
         this(coupon.getCode(),coupon.getDate(),coupon.getAmount(),coupon.getCurrency());
     }
 
-    public CouponModel(String code, Timestamp timestamp, Double amountInCur, String currencyName) {
+    public CouponModel(String code, LocalDate timestamp, Double amountInCur, String currencyName) {
         this.code = code;
         this.timestamp = timestamp;
         this.amountInCur = amountInCur;
