@@ -2,7 +2,7 @@ package ru.daru_jo.service.pars;
 
 import lombok.Getter;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -10,11 +10,11 @@ import java.util.concurrent.atomic.AtomicReference;
 @Getter
 public class Fees {
     private final String code;
-    private final Timestamp date;
+    private final LocalDate date;
     private final String currency;
     List<Double> doubleList = new ArrayList<>();
 
-    public Fees(String code, Timestamp date, double amount, String currency) {
+    public Fees(String code, LocalDate date, double amount, String currency) {
         this.code = code;
         this.date = date;
 

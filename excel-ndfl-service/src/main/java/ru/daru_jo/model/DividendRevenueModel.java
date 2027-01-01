@@ -3,12 +3,12 @@ package ru.daru_jo.model;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 @Getter
 public class DividendRevenueModel implements CurrencyModel{
     private final String code;
-    private final Timestamp timestamp;
+    private final LocalDate timestamp;
     @Setter
     private Double amountInCur;
     private final String currencyName;
@@ -21,7 +21,7 @@ public class DividendRevenueModel implements CurrencyModel{
     @Setter
     private Double amount;
 
-    public DividendRevenueModel(String code, Timestamp timestamp, Double amountInCur, String currencyName, String country, String typeOf) {
+    public DividendRevenueModel(String code, LocalDate timestamp, Double amountInCur, String currencyName, String country, String typeOf) {
         this.code = code;
         this.timestamp = timestamp;
         this.amountInCur = amountInCur;

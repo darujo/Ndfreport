@@ -12,6 +12,7 @@ import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.export.*;
 
 import java.io.OutputStream;
+import java.time.LocalDate;
 import java.util.*;
 
 @Slf4j
@@ -82,7 +83,7 @@ public class IncomeService {
 
     }
 
-    public static void addCell(Workbook wb, Row row, Integer cellStart, Date timestamp) {
+    public static void addCell(Workbook wb, Row row, Integer cellStart, LocalDate timestamp) {
         Cell cell = row.createCell(cellStart);
         cell.setCellValue(timestamp);
         CellStyle cellStyle = wb.createCellStyle();
