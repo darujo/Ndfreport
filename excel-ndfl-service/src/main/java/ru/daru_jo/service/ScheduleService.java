@@ -43,7 +43,9 @@ public class ScheduleService implements AutoCloseable {
     public static ScheduleService getInstance() {
         return INSTANCE;
     }
+
     private static int minute;
+
     @PostConstruct
     public void init() {
         INSTANCE = this;
@@ -53,10 +55,10 @@ public class ScheduleService implements AutoCloseable {
                 List<Order> orderList = orderService.findAll(statusType);
 
                 orderList.forEach(consumer);
-                minute ++;
+                minute++;
             }
         }
-        minute=3;
+        minute = 0;
     }
 
     public void nextStatus(@NonNull Order order) {
@@ -103,7 +105,7 @@ public class ScheduleService implements AutoCloseable {
     }
 
     private void addTask(RunnableNotException runnable) {
-        executor.schedule(runnable,minute , TimeUnit.MINUTES);
+        executor.schedule(runnable, minute, TimeUnit.MINUTES);
     }
 
 
@@ -123,7 +125,7 @@ public class ScheduleService implements AutoCloseable {
                             orderAccount.setOrder(order);
                             orderAccountService.save(orderAccount);
                             order.getOrderAccountList().add(orderAccount);
-                            orderService.save(order,false);
+                            orderService.save(order, false);
 
                             try {
                                 byte[] bytes = fileService.getFile(fileDto.getId());
@@ -296,7 +298,7 @@ public class ScheduleService implements AutoCloseable {
                                     log.error("Не удалось сохранить файл заказ {}", order.getId(), ex);
                                     orderService.setStatus(order, OrderStatusType.CALCULATE_ERROR);
                                 }
-                            } catch (RuntimeException ex){
+                            } catch (RuntimeException ex) {
                                 log.error("Ошибка при расчете отчетов за год {} заказ {} ", yearSave, order.getId(), ex);
                                 orderService.setStatus(order, OrderStatusType.CALCULATE_ERROR);
                             }
