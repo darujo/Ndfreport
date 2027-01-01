@@ -89,7 +89,7 @@
 
 
         <dependency>
-            <groupId>ru.darujo</groupId>
+            <groupId>ru.daru_jo</groupId>
             <artifactId>api-integration</artifactId>
             <version>0.0.1-SNAPSHOT</version>
             <scope>compile</scope>

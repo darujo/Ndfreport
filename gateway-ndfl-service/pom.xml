@@ -10,7 +10,7 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
-    <groupId>ru.darujo</groupId>
+    <groupId>ru.daru_jo</groupId>
     <artifactId>gateway-service</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <properties>
@@ -29,7 +29,7 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>ru.darujo</groupId>
+            <groupId>ru.daru_jo</groupId>
             <artifactId>api-controller</artifactId>
             <version>0.0.1-SNAPSHOT</version>
             <scope>compile</scope>

@@ -2,7 +2,7 @@ package ru.daru_jo.helper;
 
 
 import ru.daru_jo.dto.AttrDto;
-import ru.darujo.type.TypeEnum;
+import ru.daru_jo.type.TypeEnum;
 
 import java.util.ArrayList;
 import java.util.List;

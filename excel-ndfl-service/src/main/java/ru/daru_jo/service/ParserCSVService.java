@@ -529,28 +529,47 @@ public class ParserCSVService {
      *
      * @param orderAccount Заказ
      * @param record       Массив:
-     *                     Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Exchange,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code,
-     *                     0,     1,     2,                3,             4,       5,     6,        7,       8,       9,       10,      11,      12,            13,          14,     15,
-     *
+     *                     Trades  ,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time             ,Exchange,Quantity,T. Price,C. Price,Proceeds  ,Comm/Fee      ,Basis         ,Realized P/L,MTM P/L,Code,
+     *                            0,     1,                2,             3,       4,     5,                     6,       7,       8,       9,      10,        11,            12,            13,          14,     15,  16,  17
+     *                     long
+     *                     Trades  ,Data  ,            Order,        Stocks,      USD,  AAPL,"2024-06-06, 11:20:00",-      ,      -2, "195,65","194,48","391,3"  ,"-0,35766739" ,"-380,926457" , "10,015876", "2,34",   C,
+     *                     short
+     *                     Trades  ,Data  ,Order            ,Stocks        ,USD     ,AAPL  ,"2024-05-24, 14:46:55",-       ,       2, "190,29","189,98","-380,58","-0,34645725" ,"380,92645725",           0,"-0,62",   O,
      */
     private int saveRevenue(OrderAccount orderAccount, String[] record) {
-        if (!record[8].startsWith("-")) {
-            return 0;
-        }
+
         try {
             AssetType assetType = AssetType.getAssert(record[3]);
+            Revenue revenue;
+            int bonds = assetType.getAssetCategory().equals("Bonds") ? 100 : 1;
+            if (record[8].startsWith("-")) {
 
-            Revenue revenue = new Revenue(null,
-                    assetType.getType().toString(),
-                    record[3],
-                    record[4],
-                    getCodeBeforeDate(record[5]),
-                    getLDForDateTime(record[6]),
-                    -1 * parsDouble(record[8].replace(",", "")),
-                    parsDouble(record[9]) / (assetType.getAssetCategory().equals("Bonds") ? 100 : 1),
-                    parsDouble(record[11]),
-                    parsDouble(record[12]),
-                    orderAccount);
+                revenue = new Revenue(null,
+                        assetType.getType().toString(),
+                        record[3],
+                        record[4],
+                        getCodeBeforeDate(record[5]),
+                        getLDForDateTime(record[6]),
+                    -1 * parsDouble(record[8]),
+                        parsDouble(record[9]) / bonds,
+                        parsDouble(record[11]),
+                        parsDouble(record[12]),
+                        orderAccount,
+                        OperationType.SALE_LONG.toString());
+            } else {
+                revenue = new Revenue(null,
+                        assetType.getType().toString(),
+                        record[3],
+                        record[4],
+                        getCodeBeforeDate(record[5]),
+                        getLDForDateTime(record[6]),
+                        parsDouble(record[8]),
+                        parsDouble(record[9]) / bonds,
+                        -1 * parsDouble(record[11]),
+                        parsDouble(record[12]),
+                        orderAccount,
+                        OperationType.SALE_SHORT.toString());
+            }
             revenueService.save(revenue);
             printRecord(record);
             return 1;
@@ -567,25 +586,44 @@ public class ParserCSVService {
      *
      * @param orderAccount Заказ
      * @param record       Массив:
-     *                     Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Exchange,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code,
-     *                     0,     1,     2,                3,             4,       5,     6,        7,       8,       9,       10,      11,      12,            13,          14,     15,
+     *                     Trades,Header,DataDiscriminator,Asset Category,Currency,            Symbol, Date/Time,Exchange,Quantity,         T. Price,C. Price,Proceeds,Comm/Fee,        Basis, Realized P/L,MTM P/L,Code,
+     *                          0,     1,                2,             3,       4,                 5,         6,       7,       8,                9,      10,      11,      12,           13,           14,     15,  16
+     *                     long
+     *                     Trades,  Data,        ClosedLot,         Bonds,     USD,CXW 8 1/4 04/15/26,2023-02-07,        ,    5000,          1.03414,        ,        ,        ,       5170.7,        39.25,       ,LT
+     *                     short
+     *                     Trades,  Data,        ClosedLot,        Stocks,     USD,                BA,2023-12-20,        ,    -100,     265.78392866,        ,        ,        ,-26578.392866,  3578.392866,       ,ST
      *
      */
     private int saveExpenditure(OrderAccount orderAccount, String[] record) {
-        // Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Exchange,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code,
-        // 0,     1,     2,                3,             4,       5,     6,        7,       8,       9,       10,      11,      12,            13,          14,     15,
         try {
-            Expenditure expenditure = new Expenditure(null,
-                    AssetType.getAssert(record[3]).getType().toString(),
-                    record[3],
-                    record[4],
-                    record[5],
-                    getLDForDate(record[6]),
-                    parsDouble(record[8]),
-                    parsDouble(record[9]),
-                    parsDouble(record[13]),
-                    record[12].isBlank() ? null : parsDouble(record[12]),
-                    orderAccount);
+            Expenditure expenditure;
+            if (!record[8].startsWith("-")) {
+                expenditure = new Expenditure(null,
+                        AssetType.getAssert(record[3]).getType().toString(),
+                        record[3],
+                        record[4],
+                        record[5],
+                        getLDForDate(record[6]),
+                        parsDouble(record[8]),
+                        parsDouble(record[9]),
+                        parsDouble(record[13]),
+                        record[12].isBlank() ? null : parsDouble(record[12]),
+                        orderAccount,
+                        OperationType.BUY_LONG.toString());
+            } else {
+                expenditure = new Expenditure(null,
+                        AssetType.getAssert(record[3]).getType().toString(),
+                        record[3],
+                        record[4],
+                        record[5],
+                        getLDForDate(record[6]),
+                        -1 * parsDouble(record[8]),
+                        parsDouble(record[9]),
+                        -1 * parsDouble(record[13]),
+                        record[12].isBlank() ? null : parsDouble(record[12]),
+                        orderAccount,
+                        OperationType.BUY_SHORT.toString());
+            }
             expenditureService.save(expenditure);
             printRecord(record);
             return 1;

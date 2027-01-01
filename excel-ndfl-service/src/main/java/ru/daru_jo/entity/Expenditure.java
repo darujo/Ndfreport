@@ -39,5 +39,7 @@ public class Expenditure implements Movement {
     @ManyToOne
     @JoinColumn(name = "order_account_id")
     private OrderAccount orderAccount;
+    @Column(name = "operation_type")
+    private String operationType;
 
 }

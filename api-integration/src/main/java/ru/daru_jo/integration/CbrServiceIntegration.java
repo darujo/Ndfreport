@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import ru.daru_jo.dto.ValCurs;
 import ru.daru_jo.exceptions.ResourceNotFoundRunTime;
-import ru.darujo.assistant.helper.DateHelper;
+import ru.daru_jo.helper.DateHelper;
 
 import java.time.LocalDate;
 

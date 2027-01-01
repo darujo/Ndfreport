@@ -38,5 +38,7 @@ public class Revenue implements Movement {
     private Double commission; // Comm/Fee (Комиссия/плата)
     @ManyToOne
     @JoinColumn(name = "order_account_id")
-    private OrderAccount orderAccount; // Comm/Fee (Комиссия/плата)
+    private OrderAccount orderAccount;
+    @Column(name = "operation_type")
+    private String operationType;
 }

@@ -24,9 +24,10 @@ public class RevenueService {
         revenueRepository.save(revenue);
     }
 
-    public List<Revenue> findAll(OrderAccount orderAccount){
+    public List<Revenue> findAll(OrderAccount orderAccount, String type){
         Specification<Revenue> specification = Specification.unrestricted();
         specification = Specifications.eq(specification,"orderAccount", orderAccount);
+        specification = Specifications.eq(specification,"operationType", type);
         return revenueRepository.findAll(specification, Sort.by("orderAccount").and(Sort.by("category").and(Sort.by("companyName").and(Sort.by("timestamp")))));
     }
     public void delete(OrderAccount orderAccount){

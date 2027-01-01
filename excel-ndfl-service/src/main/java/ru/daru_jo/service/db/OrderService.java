@@ -16,7 +16,7 @@ import ru.daru_jo.repository.OrderRepository;
 import ru.daru_jo.service.ScheduleService;
 import ru.daru_jo.specifications.Specifications;
 import ru.daru_jo.type.OrderStatusType;
-import ru.darujo.exceptions.ResourceNotFoundRunTime;
+import ru.daru_jo.exceptions.ResourceNotFoundRunTime;
 
 import java.util.List;
 import java.util.Optional;

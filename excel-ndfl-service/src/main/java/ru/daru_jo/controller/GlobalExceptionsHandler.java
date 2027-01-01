@@ -15,4 +15,7 @@ public class GlobalExceptionsHandler {
         return new ResponseEntity<>(new AppError(HttpStatus.NOT_FOUND.value() ,e.getMessage()),HttpStatus.NOT_FOUND);
     }
 
+    public GlobalExceptionsHandler() {
+        System.out.println("advice created");
+    }
 }

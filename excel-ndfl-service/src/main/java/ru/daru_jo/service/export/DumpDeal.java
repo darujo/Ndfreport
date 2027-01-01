@@ -44,36 +44,57 @@ public class DumpDeal {
     }
 
     public Move addMove(List<OrderAccount> orderAccountList) {
-        Map<String, Map<String, Map<String, Deal>>> mapDeal = new LinkedHashMap<>();
+        Map<String, Map<String, Map<String, Deal>>> mapDealLong = new LinkedHashMap<>();
+        Map<String, Map<String, Map<String, Deal>>> mapDealShort = new LinkedHashMap<>();
         AtomicReference<Double> amount = new AtomicReference<>(0d);
         AtomicInteger count = new AtomicInteger();
         orderAccountList.forEach(orderAccount -> {
-            List<Revenue> revenueList = revenueService.findAll(orderAccount);
+            // LONG
+            List<Revenue> revenueList = revenueService.findAll(orderAccount, OperationType.SALE_LONG.toString());
             count.set(count.get() + revenueList.size());
-            List<RevenueLink> revenueLinkList = revenueList.stream()
-                    .filter(revenue -> !revenue.getType().equals(AssetType.FOREX.toString()))
-                    .map(revenue ->
-                 new RevenueLink(revenue, addRevenue(orderAccount, revenue, amount, mapDeal))
-                ).toList();
+            List<RevenueLink> revenueLinkList = Collections.synchronizedList(new ArrayList<>());
+            revenueList
+//                    .stream()
+                    // TODO Вернуть сделки с валютами
+//                    .filter(revenue -> !revenue.getType().equals(AssetType.FOREX.toString()))
+                    .forEach(revenue ->
+                            revenueLinkList.add(new RevenueLink(revenue, addRevenue(orderAccount, revenue, amount, mapDealLong)))
+                    );
 
-            List<Bond> bondList;
-            expenditureService.findAll(orderAccount).forEach(expenditure -> addMoveAndMinus(expenditure, orderAccount.getAccount(), mapDeal));
+            OperationType operType = OperationType.BUY_LONG;
+            OperationType finalOperTypeLong = operType;
+            expenditureService.findAll(orderAccount, operType.toString()).forEach(expenditure -> addMoveAndMinus(expenditure, finalOperTypeLong, orderAccount.getAccount(), mapDealLong));
+
+            // SHORT
+            revenueList = revenueService.findAll(orderAccount, OperationType.SALE_SHORT.toString());
+            count.set(count.get() + revenueList.size());
+            revenueList
+//                    .stream()
+                    // TODO Вернуть сделки с валютами
+//                    .filter(revenue -> !revenue.getType().equals(AssetType.FOREX.toString()))
+                    .forEach(revenue ->
+                            revenueLinkList.add(new RevenueLink(revenue, addRevenue(orderAccount, revenue, amount, mapDealShort)))
+                    );
+
+            operType = OperationType.BUY_SHORT;
+            OperationType finalOperTypeShort = operType;
+            expenditureService.findAll(orderAccount, operType.toString()).forEach(expenditure -> addMoveAndMinus(expenditure, finalOperTypeShort, orderAccount.getAccount(), mapDealShort));
 
             List<String> expenditureTypes = new ArrayList<>();
-
+            List<Bond> bondList;
             expenditureTypes.add(OperationType.COUPON_NKD_MINUS.toString());
             expenditureTypes.add(OperationType.BOND_CLOSED_LOT.toString());
 
             bondList = bondService.findAll(orderAccount, expenditureTypes);
             bondList.forEach(couponNKDMinus -> {
                 Movement expenditureModel = getExpenditureModel(couponNKDMinus);
-                addMoveAndMinus(expenditureModel, OperationType.valueOf(couponNKDMinus.getType()), orderAccount.getAccount(), mapDeal);
+                addMoveAndMinus(expenditureModel, OperationType.valueOf(couponNKDMinus.getType()), orderAccount.getAccount(), mapDealLong);
 
             });
 
             // Добавим доходы к которым не привязываем расходы
             List<String> revenueTypes = List.of(OperationType.COUPON_PAYMENT.toString(), OperationType.COUPON_NKD.toString());
-            addBondRevenue(orderAccount, amount, revenueTypes, mapDeal);
+            addBondRevenue(orderAccount, amount, revenueTypes, mapDealLong);
 
             revenueLinkList.forEach(revenueLink -> addMove(revenueLink.revenue(), revenueLink.revenueModel(), OperationType.COMMISSION_SALE));
 
@@ -83,7 +104,21 @@ public class DumpDeal {
 //                addMoveAndMinus(
 //                            model, OperationType.COUPON_NKD_MINUS, orderAccount.getAccount(), mapDeal);});
         });
-        return new Move(mapDeal, amount.get());
+        mapDealShort.forEach((account, stringMapMap) ->
+                stringMapMap.forEach((category, stringDealMap) ->
+                        stringDealMap.forEach((companyName, deal) -> {
+                                    Deal dealLong = mapDealLong
+                                            .computeIfAbsent(account, s -> new LinkedHashMap<>())
+                                            .computeIfAbsent(category, k -> new LinkedHashMap<>())
+                                            .computeIfAbsent(companyName, k -> deal);
+
+                                    if (dealLong != deal) {
+                                        dealLong.getRevenueList().addAll(deal.getRevenueList());
+                                        dealLong.getExpenditureModelNotRevenueList().addAll(deal.getExpenditureModelNotRevenueList());
+                                    }
+                                }
+                                )));
+        return new Move(mapDealLong, amount.get());
     }
 
     private void addBondRevenue(OrderAccount orderAccount, AtomicReference<Double> amount, List<String> revenueTypes, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
@@ -105,7 +140,7 @@ public class DumpDeal {
     }
 
     private @NonNull RevenueModel addRevenue(OrderAccount orderAccount, Revenue revenue, AtomicReference<Double> amount, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
-        return addRevenue(orderAccount, revenue.getCategory(), revenue.getCompanyName(), getRevenueModel(revenue, OperationType.SALE), amount, mapDeal);
+        return addRevenue(orderAccount, revenue.getCategory(), revenue.getCompanyName(), getRevenueModel(revenue, OperationType.valueOf(revenue.getOperationType())  ), amount, mapDeal);
     }
 
     private @NonNull RevenueModel addRevenue(OrderAccount orderAccount, String category, String companyName, RevenueModel revenueModel, AtomicReference<Double> amount, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
@@ -120,10 +155,6 @@ public class DumpDeal {
         return revenueModel;
     }
 
-    private void addMoveAndMinus(Movement movement, String account, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
-        addMoveAndMinus(movement, OperationType.BUY, account, mapDeal);
-    }
-
     private void addMoveAndMinus(Movement movement, OperationType operationType, String account, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
 
         ExpenditureModel expenditureModel = getExpenditureModel(movement, operationType);
@@ -135,7 +166,7 @@ public class DumpDeal {
                     .computeIfAbsent(movement.getCategory(), k -> new LinkedHashMap<>());
             Deal deal = dealList.computeIfAbsent(movement.getCompanyName(), k -> new Deal(movement.getCompanyName(), new LinkedList<>()));
             for (RevenueModel revenueModel : deal.getRevenueList()) {
-                if (expenditureModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0 && (revenueModel.getTimestamp().compareTo(expenditureModel.getTimestamp()) >= 0)) {
+                if (expenditureModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() == null || revenueModel.getQuantityDistributed() > 0 && (!revenueModel.getTimestamp().isBefore(expenditureModel.getTimestamp()))) {
                     Double quantityDistributed = expenditureModel.getQuantityDistributed();
                     addExpenditureAndMinus(revenueModel, expenditureModel);
                     if (quantityDistributed != null && quantityDistributed > expenditureModel.getQuantityDistributed()) {
@@ -223,7 +254,7 @@ public class DumpDeal {
             Cell cellComp = rowCat.createCell(0);
             String categoryName = DealType.valueOf(category).getName().replace("#acct#", account);
             cellComp.setCellValue(categoryName);
-            cellComp.setCellStyle(StyleSaver.getStyle(wb,StyleImp.CATEGORY));
+            cellComp.setCellStyle(StyleSaver.getStyle(wb, StyleImp.CATEGORY));
             sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 17));
 
             rowNum.set(rowNum.get() + 2);
@@ -235,7 +266,7 @@ public class DumpDeal {
 
                     /*------ Общие расходы добавим в сделки ---------------*/
                     if (amountExpenses != 0) {
-                        ExpenditureModel expenditureModel = new ExpenditureModel(OperationType.EXPENSES, Integer.toString(AssetType.STOCKS.getGeneralExpenses()),  amountRevenue * (revenueModel.getAmount() / amountExpenses));
+                        ExpenditureModel expenditureModel = new ExpenditureModel(OperationType.EXPENSES, Integer.toString(AssetType.STOCKS.getGeneralExpenses()), amountRevenue * (revenueModel.getAmount() / amountExpenses));
                         revenueModel.getExpenditureModelList().add(
                                 expenditureModel
                         );
@@ -264,11 +295,11 @@ public class DumpDeal {
 
     private ExpenditureModel getExpenditureModel(Movement movement, OperationType operationType, Double ratio) {
         ExpenditureModel expenditureModel = null;
-        if (operationType.equals(OperationType.BUY)) {
+        if (operationType.equals(OperationType.BUY_LONG) || operationType.equals(OperationType.BUY_SHORT) ) {
             expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getPrice(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.getAssert(movement.getType()).getBuy()), operationType.getText(), movement.getAmountInCur());
         } else if (operationType.equals(OperationType.COMMISSION_SALE)) {
             if (movement.getCommission() != null) {
-                expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.getAssert(movement.getType()).getCommissionSale()), operationType.getText(), movement.getCommission() <0 ?  movement.getCommission() * ratio : -1 * movement.getCommission() * ratio);
+                expenditureModel = new ExpenditureModel(operationType, movement.getTimestamp(), movement.getQuantity(), movement.getCurrencyName(), Integer.toString(AssetType.getAssert(movement.getType()).getCommissionSale()), operationType.getText(), movement.getCommission() < 0 ? movement.getCommission() * ratio : -1 * movement.getCommission() * ratio);
             }
         } else if (operationType.equals(OperationType.COMMISSION_BUY)) {
             if (movement.getCommission() != null) {
@@ -326,7 +357,7 @@ public class DumpDeal {
         Row row = sheet.createRow(rowNum.get());
         Cell cell = row.createCell(0);
         cell.setCellValue(deal.getCompanyCode());
-        cell.setCellStyle(StyleSaver.getStyle(wb,StyleImp.TABLE_HEAD));
+        cell.setCellStyle(StyleSaver.getStyle(wb, StyleImp.TABLE_HEAD));
         sheet.addMergedRegion(new CellRangeAddress(rowNum.get(), rowNum.get(), 0, 17));
 
 
@@ -368,7 +399,7 @@ public class DumpDeal {
         rowNum.set(rowNum.get() + colRow);
 
         createResult(wb, sheet, rowNum.get(), 0, "Итого доход по операции", amountRevenue, StyleSaver.getStyle(wb, StyleImp.REVENUE_RESULT));
-        createResult(wb, sheet, rowNum.getAndIncrement(), 9, "Итого расход по операции", amountExpenditure, StyleSaver.getStyle(wb,StyleImp.EXPENDITURE_RESULT));
+        createResult(wb, sheet, rowNum.getAndIncrement(), 9, "Итого расход по операции", amountExpenditure, StyleSaver.getStyle(wb, StyleImp.EXPENDITURE_RESULT));
 
         createResult(wb, sheet, rowNum.getAndIncrement(), 0, "Итого прибыль/убыток по позиции", amountRevenue - amountExpenditure, StyleSaver.getStyle(wb, StyleImp.TABLE_RESULT));
 

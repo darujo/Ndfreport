@@ -12,10 +12,12 @@
         <module>excel-ndfl-service</module>
         <module>api-controller</module>
         <module>api-repository</module>
+        <module>api-file</module>
         <module>api-integration-helper</module>
         <module>api-integration</module>
         <module>auth-service</module>
         <module>front-ndfl-service</module>
+        <module>file-service</module>
         <module>gateway-ndfl-service</module>
         <module>robokassa-service</module>
         <module>api-dto</module>

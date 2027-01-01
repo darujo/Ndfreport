@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
-import ru.darujo.exceptions.ResourceNotFoundRunTime;
+import ru.daru_jo.exceptions.ResourceNotFoundRunTime;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;

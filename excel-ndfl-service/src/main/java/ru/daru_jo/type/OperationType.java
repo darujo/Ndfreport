@@ -8,8 +8,11 @@ import java.util.List;
 public enum OperationType {
     COMMISSION_SALE("Комиссия за продажу"),
     COMMISSION_BUY("Комиссия за покупку"),
-    BUY("Приобретение позиции"),
-    SALE("Продажа позиции"),
+    BUY_LONG("Приобретение позиции LONG"),
+    SALE_LONG("Продажа позиции LONG"),
+    BUY_SHORT("Приобретение позиции SHORT"),
+    SALE_SHORT("Продажа позиции SHORT"),
+
     COUPON_PAYMENT("Купонный платеж",
             List.of("Bond Coupon Payment ","Купонный платеж облигации ")),
     COUPON_NKD("НКД за продажу",

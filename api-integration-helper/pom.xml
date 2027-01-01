@@ -22,8 +22,8 @@
     </properties>
     <dependencies>
         <dependency>
-            <groupId>ru.darujo</groupId>
-            <artifactId>api</artifactId>
+            <groupId>ru.daru_jo</groupId>
+            <artifactId>api-dto</artifactId>
             <version>0.0.1-SNAPSHOT</version>
             <scope>compile</scope>
         </dependency>
