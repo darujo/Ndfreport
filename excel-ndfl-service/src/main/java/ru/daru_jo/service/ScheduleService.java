@@ -111,7 +111,7 @@ public class ScheduleService implements AutoCloseable {
 
     private RunnableNotException getTaskParsFiles(Order order) {
         Runnable runnable = () -> {
-            log.info("Pars order {}", order.getId());
+            log.info("Pars Start order {}", order.getId());
             AtomicInteger count = new AtomicInteger();
             AtomicBoolean loadError = new AtomicBoolean(false);
             orderAccountService.delete(order);
@@ -160,6 +160,8 @@ public class ScheduleService implements AutoCloseable {
             } catch (RuntimeException ex) {
                 log.error("Ошибка загрузки файлов заказа {}", order.getId(), ex);
                 orderService.setStatus(order, OrderStatusType.LOAD_ERROR);
+            } finally {
+                log.info("Pars End order {}", order.getId());
             }
 //            nextStatus(order);
 
@@ -178,22 +180,31 @@ public class ScheduleService implements AutoCloseable {
     }
 
     private void calcOrderYear(Order order) {
-        List<OrderAccount> orderAccountList = orderAccountService.findAll(order, null);
-        Set<String> yearSet = new HashSet<>();
-        orderAccountList.forEach(orderAccount -> yearSet.add(orderAccount.getYear()));
-        yearSet.forEach(year ->
-                addTask(
-                        calcReportYear(
-                                year,
-                                order,
-                                orderAccountService.findAll(
-                                        orderService.findAll(
-                                                        order.getUserNik())
-                                                .stream()
-                                                .filter(order1 ->
-                                                        orderService.getPay(order1) != null && orderService.getPay(order1).getIsCompleted())
-                                                .toList(), year))));
+        Runnable runnable = () -> {
+            log.info("Calc year Start order {}", order.getId());
+            List<OrderAccount> orderAccountList = orderAccountService.findAll(order, null);
+            Set<String> yearSet = new HashSet<>();
+            orderAccountList.forEach(orderAccount -> yearSet.add(orderAccount.getYear()));
+            yearSet.forEach(year ->
+
+                    calcReportYear(
+                            year,
+                            order,
+                            orderAccountService.findAll(
+                                    orderService.findAll(
+                                                    order.getUserNik())
+                                            .stream()
+                                            .filter(order1 ->
+                                                    orderService.getPay(order1) != null && orderService.getPay(order1).getIsCompleted())
+                                            .toList(), year)));
+            if (orderService.getStatus(order.getId()).equals(OrderStatusType.CALCULATE_YEAR.toString())){
+                orderService.setStatus(order, OrderStatusType.READY);
+
+            }
 //        nextStatus(order);
+            log.info("Calc year END order {}", order.getId());
+        };
+        addTask(new RunnableNotException(runnable));
     }
 
     private void addPay(Order order) {
@@ -211,6 +222,7 @@ public class ScheduleService implements AutoCloseable {
                 log.error("Ошибка выставления счета по заказу {}", order.getId(), ex);
                 throw new ResourceNotFoundRunTime("Сервис оплаты не доступен попробуйте позже");
             }
+            log.info("Pay END order {}", order.getId());
         };
         return new RunnableNotException(runnable);
     }
@@ -256,26 +268,28 @@ public class ScheduleService implements AutoCloseable {
 //    @Value("${file.save-report}")
 //    private String pathSaveReport;
 
-    private RunnableNotException calcReportYear(@NonNull String year, @NonNull Order orderSetStatus, List<OrderAccount> orderAccountList) {
-        Runnable runnable = () -> {
+    private void calcReportYear(@NonNull String year, @NonNull Order orderSetStatus, List<OrderAccount> orderAccountList) {
+        try {
+            log.info("Calc year Start order {} {}", orderSetStatus.getId(), year);
             String fileExcel = year + ".xlsx";
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
             incomeService.dump(outputStream, orderAccountList, year);
             try {
                 fileService.saveUserFile(orderSetStatus.getUserNik(), year, fileExcel, outputStream);
-                orderService.setStatus(orderSetStatus, OrderStatusType.DOCUMENT_PREPARATION);
             } catch (ResourceNotFoundException ex) {
                 log.error("Ошибка при расчете отчетов за год {} заказ {} ", year, orderSetStatus.getId(), ex);
                 orderService.setStatus(orderSetStatus, OrderStatusType.CALCULATE_YEAR_ERROR);
             }
+        } finally {
+            log.info("Calc year END order {} {}", orderSetStatus.getId(), year);
+        }
 
-        };
-        return new RunnableNotException(runnable);
     }
 
     private RunnableNotException calcReport(@NonNull Order order, List<OrderAccount> orderAccountList) {
         Runnable runnable = () -> {
             try {
+                log.info("Calc Start order {}", order.getId());
                 Set<String> yearSet = new HashSet<>();
                 orderAccountList.forEach(orderAccount -> yearSet.add(orderAccount.getYear()));
 
@@ -313,6 +327,8 @@ public class ScheduleService implements AutoCloseable {
                 log.error("Ошибка при расчете заказа {}", order.getId(), ex);
 
                 orderService.setStatus(order, OrderStatusType.CALCULATE_ERROR);
+            } finally {
+                log.info("Calc END order {}", order.getId());
             }
         };
         return new RunnableNotException(runnable);

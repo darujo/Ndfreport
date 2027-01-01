@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import ru.daru_jo.hash.HashService;
@@ -36,11 +35,16 @@ public class PayService {
         if(pay.getId() == null) {
             try {
                 Pay savePay = getPay(pay.getOrderId());
-                if (savePay != null) {
+                if (savePay != null && !savePay.isCompleted()) {
                     pay.setId(savePay.getId());
                 }
             } catch (ResourceNotFoundRunTime ignored){
 
+            }
+        } else {
+            Pay paySave = payRepository.findById(pay.getId()).orElseThrow(() -> new ResourceNotFoundRunTime("Не найдена оплата с id "+ pay.getId()));
+            if(paySave.isCompleted()){
+                throw new ResourceNotFoundRunTime("Нельзя редактировать счет, по которому была проведена оплата");
             }
         }
         if (pay.getAmount() == null || pay.getAmount() == 0){
@@ -84,17 +88,35 @@ public class PayService {
         return payRepository.findById(id).orElseThrow(() -> new ResourceNotFoundRunTime("Не найден запрос платежа с id = " + id));
     }
 
-    public Page<Pay> getPayList(List<Long> oderIdList) {
+    public Page<Pay> getPayList(List<Long> oderIdList, Long orderId, Boolean isCompleted) {
         Specification<Pay> sp = Specification.unrestricted();
         sp = Specifications.in(sp, "orderId", oderIdList);
-        return new PageImpl<>(payRepository.findAll(sp));
+        sp = Specifications.eq(sp, "orderId", orderId);
+        sp = Specifications.eq(sp, "isCompleted", isCompleted);
+        return Specifications.findAll(payRepository,null, null,sp,"id");
     }
 
     public Pay getPay(Long orderId) {
-        Pay pay = payRepository.findByOrderId(orderId).orElseThrow(() -> new ResourceNotFoundRunTime("Не найден запрос платежа с id = " + orderId));
+        Page<Pay> payPage = getPayList(null, orderId, false);
+        if (payPage.getTotalElements() > 1){
+            String error = "Есть 2 не оплаченных счета по заказу с id " + orderId;
+            log.error(error);
+            throw new ResourceNotFoundRunTime(error);
+        } else if (payPage.getTotalElements() == 1){
+
+            return modifiedHash(payPage.getContent().get(0));
+        }
+        payPage = getPayList(null, orderId, null);
+        if(payPage.getTotalElements() > 0) {
+            return payPage.getContent().get(payPage.getSize() - 1);
+        }
+        return new Pay();
+    }
+
+    private Pay modifiedHash(Pay pay) {
         if(!pay.getHash().equals(getHash(pay))){
             setHash(pay);
-            save(pay);
+            return save(pay);
         }
         return pay;
     }

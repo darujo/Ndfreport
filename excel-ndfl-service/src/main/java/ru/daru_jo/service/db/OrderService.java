@@ -27,7 +27,7 @@ public class OrderService {
     private OrderRepository orderRepository;
     private PayServiceIntegration payServiceIntegration;
 
-    public Order save(Order order, boolean nextStatus) {
+    public synchronized Order save(Order order, boolean nextStatus) {
 //        checkOrder(order, admin);
         order = orderRepository.save(order);
         if (nextStatus) {
@@ -94,7 +94,7 @@ public class OrderService {
         try {
             PayDTO payDTO = payServiceIntegration.getPay(order.getId());
             if (payDTO.getIsCompleted() && order.getStatus() != null && order.getStatus().equals(OrderStatusType.PAY.toString())) {
-                setStatus(order, OrderStatusType.READY);
+                setStatus(order, OrderStatusType.CALCULATE_YEAR);
             } else if (!payDTO.getIsCompleted() && order.getStatus() != null && order.getStatus().equals(OrderStatusType.READY.toString())) {
                 setStatus(order, OrderStatusType.PAY);
             }
