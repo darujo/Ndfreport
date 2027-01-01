@@ -1,13 +1,13 @@
 package ru.daru_jo.entity;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 public interface Movement {
     String getCategory();
     String getType();
     String getCompanyName();
 
-    Timestamp getTimestamp();
+    LocalDate getTimestamp();
 
     Double getPrice();
 

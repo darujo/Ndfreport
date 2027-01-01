@@ -5,7 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -26,7 +26,7 @@ public class Expenditure implements Movement {
     @Column(name = "companyName")
     private String companyName; // Symbol (Символ)
     @Column(name = "timestamp")
-    private Timestamp timestamp; // Date/Time (Дата/Время)
+    private LocalDate timestamp; // Date/Time (Дата/Время)
     @Column(name = "quantity")
     private Double quantity; // Quantity (Количество)
     @Column(name = "price")

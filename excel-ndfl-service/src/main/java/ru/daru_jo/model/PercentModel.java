@@ -4,12 +4,12 @@ import lombok.Getter;
 import lombok.Setter;
 import ru.daru_jo.entity.Percent;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 @Getter
 public class PercentModel implements CurrencyModel {
     private final String code;
-    private final Timestamp Timestamp;
+    private final LocalDate Timestamp;
     @Setter
     private Double amountInCur;
     private final String currencyName;
@@ -24,7 +24,7 @@ public class PercentModel implements CurrencyModel {
     public PercentModel(Percent percent){
         this(percent.getCode(),percent.getDate(),percent.getAmount(),percent.getCurrency(),"USA","6013");
     }
-    public PercentModel(String code, Timestamp timestamp, Double amountInCur, String currencyName, String country, String typeOfCode) {
+    public PercentModel(String code, LocalDate timestamp, Double amountInCur, String currencyName, String country, String typeOfCode) {
         this.code = code;
         Timestamp = timestamp;
         this.amountInCur = amountInCur;

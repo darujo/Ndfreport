@@ -5,11 +5,17 @@ import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.web.bind.annotation.*;
 import ru.daru_jo.converter.OrderConvertor;
+import ru.daru_jo.dto.AttrDto;
 import ru.daru_jo.dto.OrderDTO;
 import ru.daru_jo.dto.PayDTO;
 import ru.daru_jo.entity.Order;
 import ru.daru_jo.exceptions.ResourceNotFoundRunTime;
+import ru.daru_jo.helper.EnumHelper;
 import ru.daru_jo.service.db.OrderService;
+import ru.daru_jo.type.OrderStatusType;
+
+
+import java.util.List;
 
 
 @RestController()
@@ -44,5 +50,9 @@ public class OrderController {
         PayDTO payDTO = orderService.getPay(order);
         return OrderConvertor.getOrderDto(order, payDTO != null && payDTO.getIsCompleted());
     }
+    @GetMapping("/status")
+    public List<AttrDto<Enum<?>>> getListService() {
+        return EnumHelper.getList(OrderStatusType.values());
 
+    }
 }

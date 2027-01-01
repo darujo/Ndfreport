@@ -36,7 +36,7 @@ public class PayController {
     @GetMapping("/list")
     public PagedModel<?> getListPay(@RequestParam List<Long> orderId,
                                     PagedResourcesAssembler<PayDTO> pagedAssembler) {
-        return pagedAssembler.toModel(payService.getPayList(orderId).map(PayConverter::getPayDto));
+        return pagedAssembler.toModel(payService.getPayList(orderId,null,null).map(PayConverter::getPayDto));
     }
 
     @GetMapping("/order")

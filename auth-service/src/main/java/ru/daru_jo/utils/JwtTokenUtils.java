@@ -30,6 +30,9 @@ public class JwtTokenUtils {
         userOrig = userDetails.getNikName();
         claims.put("username", username);
         claims.put("origin_user", userOrig);
+        if(userDetails.getAdmin()) {
+            claims.put("admin", true);
+        }
 
         Date issuedDate = new Date();
         Date expiredDate = new Date(issuedDate.getTime() + lifeTimeToken);

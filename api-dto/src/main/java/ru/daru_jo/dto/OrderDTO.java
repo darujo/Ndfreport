@@ -20,14 +20,19 @@ public class OrderDTO {
 
     private Boolean pay;
 
-    private String status;
+    private String delimDouble;
 
-    public OrderDTO(Long id, String userNik, Timestamp timestamp, List<String> yearList, Boolean pay, String status) {
+    private String status;
+    private String statusName;
+
+    public OrderDTO(Long id, String userNik, Timestamp timestamp, List<String> yearList, Boolean pay, String status,String statusName, String delimDouble) {
         this.id = id;
         this.userNik = userNik;
         this.timestamp = timestamp;
         this.yearList = yearList;
         this.pay = pay;
         this.status = status;
+        this.statusName = statusName == null ? status : statusName;
+        this.delimDouble = delimDouble;
     }
 }

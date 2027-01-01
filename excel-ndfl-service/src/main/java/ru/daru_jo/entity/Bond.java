@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 @NoArgsConstructor
 @Data
@@ -18,7 +18,7 @@ public class Bond {
     @Column(name = "code")
     private String code;
     @Column(name = "date")
-    private Timestamp date;
+    private LocalDate date;
     @Column(name = "amount")
     private Double amount;
     @Column(name = "currency")
@@ -33,7 +33,7 @@ public class Bond {
     @Column(name = "price")
     private Double price;
 
-    public Bond(Long id, String code, Timestamp date, Double amount, String currency, OrderAccount orderAccount, String type) {
+    public Bond(Long id, String code, LocalDate date, Double amount, String currency, OrderAccount orderAccount, String type) {
         this.id = id;
         this.code = code.trim();
         this.date = date;
@@ -43,7 +43,7 @@ public class Bond {
         this.type = type;
     }
 
-    public Bond(Long id, String code, Timestamp date, String currency, OrderAccount orderAccount, String type, Double quantity) {
+    public Bond(Long id, String code, LocalDate date, String currency, OrderAccount orderAccount, String type, Double quantity) {
         this.id = id;
         this.code = code;
         this.date = date;
@@ -55,7 +55,7 @@ public class Bond {
         this.amount = price * quantity;
     }
 
-    public Bond(Long id, String code, Timestamp date, Double amount, String currency, OrderAccount orderAccount, String type, Double quantity) {
+    public Bond(Long id, String code, LocalDate date, Double amount, String currency, OrderAccount orderAccount, String type, Double quantity) {
         this.id = id;
         this.code = code;
         this.date = date;

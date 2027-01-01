@@ -7,6 +7,8 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 public class ServerHttpRequestImpl extends ServerHttpRequestDecorator {
 
@@ -39,9 +41,10 @@ public class ServerHttpRequestImpl extends ServerHttpRequestDecorator {
             url = url.substring(0, url.indexOf("?"));
         }
         StringBuilder sb = new StringBuilder();
-        queryParams.forEach((s, strings) -> strings.forEach(s2 -> addTeg(sb, s, s2)));
-
-        return URI.create(url + sb.toString().replace(" ", "+"));
+        queryParams.forEach((s, strings) -> strings.forEach(s2 -> addTeg(sb, s, URLEncoder.encode(s2, StandardCharsets.UTF_8))));
+//        url = url + "?" + URLEncoder.encode(sb, StandardCharsets.UTF_8);
+        System.out.println(url + sb);
+        return URI.create(url + sb);
 
 
     }

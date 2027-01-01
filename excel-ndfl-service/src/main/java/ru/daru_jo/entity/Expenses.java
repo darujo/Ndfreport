@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 @NoArgsConstructor
 @Data
@@ -18,7 +18,7 @@ public class Expenses {
     @Column(name = "code")
     private String code;
     @Column(name = "date")
-    private Timestamp date;
+    private LocalDate date;
     @Column(name = "amount")
     private Double amount;
     @Column(name = "currency")
@@ -29,7 +29,7 @@ public class Expenses {
     @Column(name = "type")
     private String type;
 
-    public Expenses(String code, Timestamp date, Double amount, String currency, OrderAccount orderAccount, String type) {
+    public Expenses(String code, LocalDate date, Double amount, String currency, OrderAccount orderAccount, String type) {
         this.code = code;
         this.date = date;
         this.amount = amount;

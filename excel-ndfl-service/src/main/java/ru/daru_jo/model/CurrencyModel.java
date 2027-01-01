@@ -1,11 +1,11 @@
 package ru.daru_jo.model;
 
-import java.sql.Timestamp;
+import java.time.LocalDate;
 
 public interface CurrencyModel {
     String getCurrencyName();
 
-    Timestamp getTimestamp();
+    LocalDate getTimestamp();
 
     void setCurrencyCode(String numCode);
 

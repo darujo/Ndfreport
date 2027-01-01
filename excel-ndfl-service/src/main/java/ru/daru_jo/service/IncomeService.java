@@ -11,6 +11,7 @@ import ru.daru_jo.model.Move;
 import ru.daru_jo.service.db.FinanceResultService;
 import ru.daru_jo.service.export.*;
 
+import java.io.OutputStream;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -27,7 +28,8 @@ public class IncomeService {
     private DumpFinance dumpFinance;
     private DumpTax dumpTax;
 
-    public void dump(String fileName, List<OrderAccount> orderAccountList, String year) {
+    public Workbook dump(List<OrderAccount> orderAccountList, String year) {
+
         Workbook wb = ExcelHelper.createWorkbook();
         try {
 
@@ -56,12 +58,15 @@ public class IncomeService {
             dumpFinance.dump(wb, sheetFinance, year);
             dumpTax.dump(wb, sheetTax, year);
             FinanceResultService.delCode();
-            ExcelHelper.writeWorkbook(wb, fileName);
         } finally {
             StyleSaver.delWb(wb);
         }
 
+        return wb;
+    }
 
+    public void dump(OutputStream outputStream, List<OrderAccount> orderAccountList, String year) {
+        ExcelHelper.writeWorkbook(dump(orderAccountList, year), outputStream);
     }
 
 
@@ -79,15 +84,6 @@ public class IncomeService {
     }
 
     public static void addCell(Workbook wb, Row row, Integer cellStart, LocalDate timestamp) {
-        Cell cell = row.createCell(cellStart);
-        cell.setCellValue(timestamp);
-        CellStyle cellStyle = wb.createCellStyle();
-        cellStyle.setFont(getFont(wb, (short) 9));
-        cellStyle.setDataFormat(wb.getCreationHelper().createDataFormat().getFormat("dd.mm.yyyy"));
-        cell.setCellStyle(cellStyle);
-    }
-
-    public static void addCell(Workbook wb, Row row, Integer cellStart, Date timestamp) {
         Cell cell = row.createCell(cellStart);
         cell.setCellValue(timestamp);
         CellStyle cellStyle = wb.createCellStyle();
@@ -115,8 +111,8 @@ public class IncomeService {
 //        }
 
         cell.setCellStyle(style);
-//        cell.setCellValue((double) Math.round(amount * 100) / 100);
-        cell.setCellValue(amount);
+        cell.setCellValue((double) Math.round(amount * 100) / 100);
+
     }
 
     public static void addCellFinance(Workbook wb, Row row, Integer cellStart, Double amount, CellStyle style) {
@@ -128,10 +124,10 @@ public class IncomeService {
 
 
         DataFormat dataFormat = wb.createDataFormat();
-        style.setDataFormat(dataFormat.getFormat("### ### ##0.00"));
+        style.setDataFormat(dataFormat.getFormat("# ##0.00"));
         cell.setCellStyle(style);
-//        cell.setCellValue((double) Math.round(amount * 100) / 100);
-        cell.setCellValue(amount);
+        cell.setCellValue((double) Math.round(amount * 100) / 100);
+
     }
 
     public static void addCellPercent(Workbook wb, Row row, Integer cellStart, Double amount, CellStyle style) {
@@ -187,10 +183,6 @@ public class IncomeService {
 
     public static CellStyle getCellStyleColor(Workbook wb, Font font, Boolean wrapText) {
         return getCellStyleColor(wb, null, font, null, null, wrapText);
-    }
-
-    public static CellStyle getCellStyleColor(Workbook wb, Color color, Font font) {
-        return getCellStyleColor(wb, color, font, null, null, null);
     }
 
     public static CellStyle getCellStyleColor(Workbook wb, Color color, Font font, HorizontalAlignment horizontalAlignment, VerticalAlignment verticalAlignment, Boolean wrapText) {

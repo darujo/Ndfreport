@@ -33,6 +33,4 @@ spring:
       max-request-size: 1000MB
 
 
-file:
-  save-into: "C:/java/NDFLBroker/csv/"
-  save-report: "C:/java/NDFLBroker/report/ss"
+

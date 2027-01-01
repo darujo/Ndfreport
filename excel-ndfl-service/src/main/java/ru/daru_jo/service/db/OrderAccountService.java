@@ -39,10 +39,20 @@ public class OrderAccountService {
         return findAll(orderList,year);
     }
     public List<OrderAccount> findAll(List<Order> order, String year) {
+        if (order!= null && order.isEmpty()){
+            return new ArrayList<>();
+        }
         Specification<OrderAccount> specification = Specification.unrestricted();
         specification = Specifications.in(specification, "order", order);
         specification = Specifications.eq(specification, "year", year);
         return orderAccountRepository.findAll(specification, Sort.by("order", "year", "account"));
+    }
+    @Transactional
+    public Order delete(Order order) {
+        findAll(order, null).forEach(this::delete);
+        order.setOrderAccountList(new ArrayList<>());
+        return orderService.save(order,false);
+
     }
 
     @Transactional
@@ -58,8 +68,10 @@ public class OrderAccountService {
         revenueService.delete(orderAccount);
         orderAccountRepository.delete(orderAccount);
         if(findAll(order,year).isEmpty()) {
-            order.getYearList().remove(year);
-            orderService.save(order);
+            if(order.getYearList() != null) {
+                order.getYearList().remove(year);
+                orderService.save(order,false);
+            }
         }
     }
 

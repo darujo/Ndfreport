@@ -1,15 +1,26 @@
 package ru.daru_jo.type;
 
 import lombok.Getter;
+import ru.darujo.type.TypeEnum;
 
 @Getter
-public enum OrderStatusType {
+public enum OrderStatusType implements TypeEnum {
     NEW("Новый"),
-    ERROR_LOAD("Ошибка разбора файла"),
+    LOAD("Разбор загруженных файлов"),
+    LOAD_ERROR("Ошибка разбора файла"),
+
+    RE_CALCULATE("Пересчет"),
+    RE_CALCULATE_ERROR("Ошибка пересчета"),
+
     CALCULATE("Расчет"),
-    PAY("ОЖидает оплату"),
+    CALCULATE_ERROR("Ошибка расчет"),
+
+    ACCOUNT("Выставление счета"),
+    PAY("Ожидает оплату"),
     DOCUMENT_PREPARATION("Подготовка документов"),
-    READY("Готов");
+    READY("Готов"),
+    CALCULATE_YEAR("Расчет за год"),
+    CALCULATE_YEAR_ERROR("Ошибка расчет за год");
 
     private final String name;
 
