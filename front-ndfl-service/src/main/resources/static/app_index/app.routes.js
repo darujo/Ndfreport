@@ -1,5 +1,5 @@
 angular.module('ndflService').config(function ($routeProvider) {
-    let ver = "1.2";
+    let ver = "1.3";
     console.log(ver);
     $routeProvider
         .when('/', {
