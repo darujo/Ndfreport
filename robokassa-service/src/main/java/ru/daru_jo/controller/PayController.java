@@ -17,7 +17,7 @@ import java.util.List;
 public class PayController {
 
     private PayService payService;
-
+// https://tax-flow.ru/?OutSum=2000.00&InvId=11&SignatureValue=86b81acb9755a9770fe277de592503f580ec484b336c76c84d292f9c36fd952d&IsTest=1&Culture=ru#!/
     @Autowired
     public void setPayService(PayService payService) {
         this.payService = payService;
@@ -55,9 +55,12 @@ public class PayController {
 
 
     ) {
+        log.info(invId,fee);
         if (payService.payOk(outSum, invId, fee, eMail, signatureValue, paymentMethod, incCurrLabel)) {
+            log.info("ok");
             return "OK" + invId;
         } else {
+            log.info("SignatureValue not Correct");
             return "SignatureValue not Correct";
         }
     }

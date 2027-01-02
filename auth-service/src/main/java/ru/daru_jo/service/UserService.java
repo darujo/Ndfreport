@@ -101,8 +101,8 @@ public class UserService {
                 user.setEmail(userSave.getEmail());
                 user.setRecovery(userSave.getRecovery());
             }
-            user.setAdmin(userSave.getAdmin());
-            if (!userSave.getAdmin()) {
+            user.setAdmin(userSave.isAdmin());
+            if (!userSave.isAdmin()) {
                 user.setNikUse(userSave.getNikUse());
             }
         } else {
@@ -134,7 +134,7 @@ public class UserService {
             return new User(-1L, nikName, hashPassword(
                     "Приносить пользу миру — это единственный способ стать счастливым."),
 
-                    null, null, null, false, false, null, null, null, null, null, null, null,null);
+                    null, null, null, false, false, null, null, null, null, null, false, null,null);
         }
         return findByNikName(nikName).orElseThrow(() -> new UsernameNotFoundException("Не найден пользователь по логину " + nikName));
     }
@@ -279,7 +279,7 @@ public class UserService {
     @Transactional
     public boolean changeUser(String username, String nikName) {
         User user = findByNikName(username).orElseThrow(() -> new ResourceNotFoundRunTime("Пользователь не найден"));
-        if (user.getAdmin()){
+        if (user.isAdmin()){
             user.setNikUse(nikName);
             userRepository.save(user);
         } else {

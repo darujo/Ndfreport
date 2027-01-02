@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
@@ -23,6 +25,8 @@ import java.util.List;
 
 @Component
 public abstract class JwtRightFilter extends AbstractGatewayFilterFactory<JwtRightFilter.Config> {
+    private static final Logger log = LoggerFactory.getLogger(JwtRightFilter.class);
+
     protected abstract List<String> getRight();
 
     protected JwtUtil jwtUtil;
@@ -42,6 +46,9 @@ public abstract class JwtRightFilter extends AbstractGatewayFilterFactory<JwtRig
         return (exchange, chain) -> {
             ServerHttpRequest request = exchange.getRequest();
 
+            if (request.getRemoteAddress() != null) {
+                log.error(request.getRemoteAddress().toString());
+            }
             if (!isAuthMissing(request)) {
                 final String token = getAuthHeaders(request);
                 if (jwtUtil.isInvalid(token)) {

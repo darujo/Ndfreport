@@ -57,7 +57,7 @@ public class User {
     private Boolean recovery;
 
     @Column(name = "is_admin")
-    private Boolean admin;
+    private boolean admin;
 
     @Column(name = "use_nik", unique = true)
     private String nikUse;
@@ -78,7 +78,7 @@ public class User {
                 String newEmail,
                 Timestamp sendCode,
                 Boolean recovery,
-                Boolean admin,
+                boolean admin,
                 String nikUse,
                 String phone
     ) {

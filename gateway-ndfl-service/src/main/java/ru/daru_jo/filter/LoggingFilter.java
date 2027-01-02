@@ -16,6 +16,9 @@ public class LoggingFilter implements GlobalFilter {
 
     @Override
     public @NullMarked Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        if(exchange.getRequest().getRemoteAddress() != null) {
+            logger.info("{} ", exchange.getRequest().getRemoteAddress().toString());
+        }
         logger.info("Request path: {} {}", exchange.getRequest().getPath(), exchange.getRequest().getQueryParams());
 //        System.out.printf("Request path: %s %s %s \n", exchange.getRequest().getRemoteAddress(),exchange.getRequest().getPath(), exchange.getRequest().getQueryParams());
         return chain.filter(exchange);

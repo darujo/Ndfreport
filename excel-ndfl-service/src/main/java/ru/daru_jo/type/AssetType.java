@@ -58,7 +58,7 @@ public enum AssetType {
             206,
             206),
     //ПФИ, не обращающиеся на рынке
-    WARRANTS(DealType.PIF,
+    WARRANTS(DealType.PIF_NO,
             "Warrants",
             "Варранты",
             1533,
@@ -73,7 +73,15 @@ public enum AssetType {
             207,
             207,
             207,
-            207)
+            207),
+    OPTIONS_ON_FUTURES(DealType.PIF,
+            "Options On Futures",
+            "Опционы на фьючерсы",
+            1532,
+            206,
+            206,
+            206,
+            206)
     ;
     private final DealType type;
     private final String assetCategory;

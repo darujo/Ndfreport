@@ -168,7 +168,7 @@ public class ParserCSVService {
                     OperationType.EXPENSES_TRANSACTION_FEES.toString());
             expensesService.save(expenses);
             printRecord(record);
-            return 1;
+            return 0;
         }
         return 0;
     }
@@ -221,7 +221,7 @@ public class ParserCSVService {
                     OperationType.EXPENSES_INTEREST_PAID.toString());
             expensesService.save(expenses);
             printRecord(record);
-            return 1;
+            return 0;
         }
         return 0;
     }
@@ -243,7 +243,7 @@ public class ParserCSVService {
             } else {
                 printRecordError(record);
             }
-            return 1;
+            return 0;
         }
         return 0;
     }
@@ -372,7 +372,7 @@ public class ParserCSVService {
         );
         bondService.save(bond);
         printRecord(record);
-        return 1;
+        return 0;
     }
 
     private int saveBondFullCall(OrderAccount orderAccount, String[] record) {
@@ -389,7 +389,7 @@ public class ParserCSVService {
         bondService.save(bond);
         printRecord(record);
         bondCode.set(code);
-        return 1;
+        return 0;
     }
 
     /**
@@ -500,7 +500,7 @@ public class ParserCSVService {
 
         bondService.save(bond);
         printRecord(record);
-        return 1;
+        return 0;
     }
 
 //    private void saveNKDCoupon(OrderAccount orderAccount, String[] record, OperationType operationType) {
@@ -537,7 +537,9 @@ public class ParserCSVService {
      *                     Trades  ,Data  ,Order            ,Stocks        ,USD     ,AAPL  ,"2024-05-24, 14:46:55",-       ,       2, "190,29","189,98","-380,58","-0,34645725" ,"380,92645725",           0,"-0,62",   O,
      */
     private int saveRevenue(OrderAccount orderAccount, String[] record) {
-
+        if(Arrays.asList(record[16].split(";")).contains("O")){
+            return 0;
+        }
         try {
             AssetType assetType = AssetType.getAssert(record[3]);
             Revenue revenue;
@@ -626,7 +628,7 @@ public class ParserCSVService {
             }
             expenditureService.save(expenditure);
             printRecord(record);
-            return 1;
+            return 0;
         } catch (Exception e) {
             printRecordError(record);
             System.out.println();

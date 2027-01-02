@@ -54,9 +54,9 @@ public class DumpDeal {
             count.set(count.get() + revenueList.size());
             List<RevenueLink> revenueLinkList = Collections.synchronizedList(new ArrayList<>());
             revenueList
-//                    .stream()
+                    .stream()
                     // TODO Вернуть сделки с валютами
-//                    .filter(revenue -> !revenue.getType().equals(AssetType.FOREX.toString()))
+                    .filter(revenue -> !revenue.getType().equals(AssetType.FOREX.toString()))
                     .forEach(revenue ->
                             revenueLinkList.add(new RevenueLink(revenue, addRevenue(orderAccount, revenue, amount, mapDealLong)))
                     );
@@ -69,9 +69,9 @@ public class DumpDeal {
             revenueList = revenueService.findAll(orderAccount, OperationType.SALE_SHORT.toString());
             count.set(count.get() + revenueList.size());
             revenueList
-//                    .stream()
+                    .stream()
                     // TODO Вернуть сделки с валютами
-//                    .filter(revenue -> !revenue.getType().equals(AssetType.FOREX.toString()))
+                    .filter(revenue -> !revenue.getType().equals(AssetType.FOREX.toString()))
                     .forEach(revenue ->
                             revenueLinkList.add(new RevenueLink(revenue, addRevenue(orderAccount, revenue, amount, mapDealShort)))
                     );

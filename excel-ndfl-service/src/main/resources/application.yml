@@ -33,4 +33,8 @@ spring:
       max-request-size: 1000MB
 
 
-
+#jodconverter:
+#  local:
+#    enabled: true
+#    office-home: /usr/lib/libreoffice   # Windows: C:\Program Files\LibreOffice
+#    max-tasks-per-process: 10

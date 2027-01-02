@@ -69,7 +69,7 @@ public class ScheduleService implements AutoCloseable {
     }
 
     private Consumer<Order> statusCalc(@NonNull OrderStatusType status) {
-        if (status.equals(OrderStatusType.LOAD)) {
+        if (status.equals(OrderStatusType.LOAD) || status.equals(OrderStatusType.RE_LOAD)) {
             return this::addTaskPars;
         } else if (status.equals(OrderStatusType.CALCULATE)) {
             return this::calcOrder;
@@ -155,7 +155,11 @@ public class ScheduleService implements AutoCloseable {
                 } else {
                     order.setCount(count.get());
                     orderService.save(order, false);
-                    orderService.setStatus(order, OrderStatusType.CALCULATE);
+                    if(orderService.getStatus(order.getId()).equals(OrderStatusType.RE_LOAD.toString())){
+                        orderService.setStatus(order, OrderStatusType.RE_CALCULATE);
+                    } else {
+                        orderService.setStatus(order, OrderStatusType.CALCULATE);
+                    }
                 }
             } catch (RuntimeException ex) {
                 log.error("Ошибка загрузки файлов заказа {}", order.getId(), ex);

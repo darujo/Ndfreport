@@ -94,7 +94,7 @@ public class OrderService {
         try {
             PayDTO payDTO = payServiceIntegration.getPay(order.getId());
             if (payDTO.getIsCompleted() && order.getStatus() != null && order.getStatus().equals(OrderStatusType.PAY.toString())) {
-                setStatus(order, OrderStatusType.CALCULATE_YEAR);
+                setStatus(order, OrderStatusType.READY);
             } else if (!payDTO.getIsCompleted() && order.getStatus() != null && order.getStatus().equals(OrderStatusType.READY.toString())) {
                 setStatus(order, OrderStatusType.PAY);
             }

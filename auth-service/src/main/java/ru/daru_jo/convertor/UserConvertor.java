@@ -43,7 +43,7 @@ public class UserConvertor {
                 user.getEmail(),
                 null,
                 null,
-                null,
+                false,
                 null,
                 user.getPhone());
     }

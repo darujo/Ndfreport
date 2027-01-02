@@ -38,7 +38,7 @@ public class IncomeService {
             //readWorkbookResource("otchet.xlsx");
             Sheet sheetTax = ExcelHelper.createNewList(wb, "Налоговый лист", true);
 
-            Sheet sheetFinance = ExcelHelper.createNewList(wb, "Финансовый результат");
+            Sheet sheetFinance = ExcelHelper.createNewList(wb, "Финансовый результат",true);
             Sheet sheetDeal = ExcelHelper.createNewList(wb, "Сделки", true);
             Sheet sheet = ExcelHelper.createNewList(wb, "Купоны", true);
             dumpCoupon.dump(wb, sheet, orderAccountList, year);

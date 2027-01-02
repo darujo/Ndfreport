@@ -22,7 +22,7 @@ public class JwtTokenUtils {
         Map<String, Object> claims = new HashMap<>();
         String username;
         String userOrig;
-        if(userDetails.getAdmin() && userDetails.getNikUse() != null) {
+        if(userDetails.isAdmin() && userDetails.getNikUse() != null) {
             username = userDetails.getNikUse();
         } else {
             username = userDetails.getNikName();
@@ -30,7 +30,7 @@ public class JwtTokenUtils {
         userOrig = userDetails.getNikName();
         claims.put("username", username);
         claims.put("origin_user", userOrig);
-        if(userDetails.getAdmin()) {
+        if(userDetails.isAdmin()) {
             claims.put("admin", true);
         }
 
