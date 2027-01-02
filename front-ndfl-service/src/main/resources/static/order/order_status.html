@@ -1,0 +1,50 @@
+<div id="UserList" class="head_text_elem">
+
+    <!--    <p>Изменение почты</p>-->
+    <!--    <label for="Email" class="form_label">Почта:</label>-->
+    <!--    <input class="vvod80mar10" type="email" id="Email" step="any"-->
+    <!--           ng-model="User.email" placeholder="Введите новую почту"/>-->
+    <div class="wait_1_2" ng-if="Status.wait">
+        <p class="head_text_elem">Запрос обрабатывается</p>
+        <img src="../gif/wait1_2.gif" alt="Лучше ждите" width="300" height="300"/>
+    </div>
+    <label for="OrderStatus">Статус</label>
+    <select class="vvod40 mar5"
+            name="OrderStatus"
+            id="OrderStatus"
+            ng-model="Order.status"
+            disabled>
+
+        <option ng-repeat="status in StatusList" ng-disabled="statusOption(status)" ng-value="status.code"
+                value="status.code">
+            {{status.name}}
+        </option>
+        <!--            <option ng-value=null value="">Все</option>-->
+    </select>
+    <br>
+    <label class="form_label" for="orderCount">Кол. операций:</label>
+    <input class="vvod40mar10"
+           type="text"
+           id="orderCount"
+           step="any"
+           readonly
+           ng-model="Order.count"/>
+    <br>
+    <label class="form_label" for="orderYear">Годы в заказе:</label>
+    <input class="vvod40mar10"
+           type="text"
+           id="orderYear"
+           step="any"
+           readonly
+           ng-model="Order.yearList"/>
+    <br>
+
+    <div class="horiz">
+        <button ng-if="Status.pay" ng-click="payOrder()" class="head_button">Оплатить</button>
+        <button ng-if="!Status.wait" ng-click="refresh()" class="head_button">Обновить</button>
+        <button ng-if="Status.getDocument" ng-click="getOrderDoc()" class="head_button">Получить отчет</button>
+
+        <button type="button" ng-click="back()" class="head_button">Вернуться к заказам</button>
+    </div>
+
+</div>

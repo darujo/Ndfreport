@@ -39,6 +39,9 @@ angular.module('ndflService').config(["$ocLazyLoadProvider", function ($ocLazyLo
         }, {
             name: 'order_edit', // module
             files: ['order/order_edit.js?ver=' + ver]
+        }, {
+            name: 'order_status', // module
+            files: ['order/order_status.js?ver=' + ver]
         }
         ]
     });

@@ -23,20 +23,14 @@ angular.module('ndflService').controller('orderAddController', function ($scope,
             // desc: "",
             files: [],
             delimDouble: "."
-            // ,
-            // dateUpdate: new Date(),
-            // type: "null"
+
         }
-        $scope.InfoTypes = null;
-        $scope.Message = {};
+
         $scope.sendMessageForAll = false;
-        // $scope.onFileSelected = function(event) {
-        //     console.log(event)
-        //     this.fileToUpload = event.item(0);
-        // }
-        let resultOk = function () {
-            alert("Файлы загружены оплатите заказа и после получите отчет");
-            $scope.backOrder()
+
+        let resultOk = function (result) {
+            // alert("Файлы загружены оплатите заказа и после получите отчет");
+            $scope.backOrder(result.id)
         }
         let processStatus = function (progressPercentage) {
             $scope.uploadProgress = progressPercentage;
@@ -63,25 +57,10 @@ angular.module('ndflService').controller('orderAddController', function ($scope,
                 null)
 
         }
-        // let getService = function () {
-        //     console.log("edit");
-        //     $http.get(constPatchOrder + "/services")
-        //         .then(function (response) {
-        //             $scope.UpdateTypes = response.data;
-        //             console.log($scope.UpdateTypes);
-        //
-        //
-        //         }, function errorCallback(response) {
-        //             console.log(response)
-        //             if ($location.checkAuthorized(response)) {
-        //                 //     alert(response.data.message);
-        //             }
-        //         });
-        // };
-        // getService();
+
         console.log("$scope.FormFile.type", $scope.FormFile.type, $scope.FormFile.type === "null");
-        $scope.backOrder = function () {
-            $location.path('/order');
+        $scope.backOrder = function (id) {
+            $location.openPath('/order_status',{"orderId" : id});
 
         }
         console.log("Start");

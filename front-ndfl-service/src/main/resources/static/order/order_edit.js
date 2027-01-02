@@ -8,7 +8,14 @@ angular.module('ndflService').controller('orderEditController', function ($scope
             // dateUpdate: new Date(),
             // type: "null"
         }
-
+        $scope.statusOption = function (status) {
+            // console.log(release)
+            // console.log(typeof release !== "undefined" && release.issuingReleaseFact !== "undefined" && release.issuingReleaseFact !== null)
+            if (typeof status !== "undefined" && typeof status.view !== "undefined" && !status.view) {
+                return "disabled";
+            }
+            return false;
+        }
         $scope.Order = {
             id: null,
             delimDouble: ".",
@@ -17,10 +24,6 @@ angular.module('ndflService').controller('orderEditController', function ($scope
         $scope.InfoTypes = null;
         $scope.Message = {};
         $scope.sendMessageForAll = false;
-        $scope.onFileSelected = function(event) {
-            console.log(event)
-            this.fileToUpload = event.item(0);
-        }
 
         let parsOrder = function (result) {
             $scope.Order = result;
@@ -39,11 +42,11 @@ angular.module('ndflService').controller('orderEditController', function ($scope
 
         $scope.Filt = {}
         $location.parserFilter($scope.Filt);
-    console.log("dddddddddd")
+
         let orderId = $scope.Filt.orderId;
         getOrder(orderId);
         $scope.backOrder = function () {
-            $location.path('/order');
+            $location.openPath('/order_status',{"orderId" : orderId});
 
         }
         console.log("Start");
@@ -58,7 +61,7 @@ angular.module('ndflService').controller('orderEditController', function ($scope
             $scope.uploadProgress = progressPercentage;
         }
         $scope.sendOrder = function () {
-            console.log("seeeeeend")
+            console.log("sendOrder")
             const formData = new FormData();
             // formData.append('file', $scope.uploadedFile);
             // console.log($scope.uploadedFile)

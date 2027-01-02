@@ -100,7 +100,7 @@ public class FileService {
     @Transactional
     public Order save(Order order, boolean admin, List<MultipartFile> files) {
 
-        orderService.checkOrder(order,admin);
+        orderService.checkOrderAndUpd(order,admin);
 
         if(!order.getStatus().equals(OrderStatusType.NEW.toString())
                 && files != null && !files.isEmpty()){

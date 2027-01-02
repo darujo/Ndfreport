@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import ru.daru_jo.dto.OrderStatusDTO;
 import ru.daru_jo.dto.PayDTO;
 import ru.daru_jo.entity.Order;
 import ru.daru_jo.exceptions.ResourceNotFoundException;
@@ -18,6 +19,7 @@ import ru.daru_jo.specifications.Specifications;
 import ru.daru_jo.type.OrderStatusType;
 import ru.daru_jo.exceptions.ResourceNotFoundRunTime;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,7 +42,7 @@ public class OrderService {
         return findById(id).orElseThrow(() -> new ResourceNotFoundRunTime("Не найден заказ с номером " + id));
     }
 
-    public void checkOrder(Order order, boolean admin) {
+    public void checkOrderAndUpd(Order order, boolean admin) {
         if (order.getId() == null) {
             try {
                 OrderStatusType.valueOf(order.getStatus());
@@ -55,6 +57,11 @@ public class OrderService {
                     && !order.getStatus().equals(OrderStatusType.CALCULATE.toString())) {
                 throw new ResourceNotFoundRunTime(" Статус заказа менять нельзя");
             }
+            order.setCount(orderSave.getCount());
+            order.setYearList(orderSave.getYearList());
+            order.setTimestamp(orderSave.getTimestamp());
+            order.setUserNik(orderSave.getUserNik());
+            order.setOrderAccountList(orderSave.getOrderAccountList());
         }
     }
 
@@ -140,7 +147,7 @@ public class OrderService {
     public void setStatus(Order order, OrderStatusType orderStatus) {
         order = getOrder(order.getId());
         order.setStatus(orderStatus);
-        save(order,true);
+        save(order, true);
     }
 
     public String getStatus(Long orderId) {
@@ -157,4 +164,19 @@ public class OrderService {
         this.payServiceIntegration = payServiceIntegration;
     }
 
+    public List<OrderStatusDTO> getListStatus() {
+        List<OrderStatusDTO> statusDTOList = new ArrayList<>();
+        for (OrderStatusType statusType : OrderStatusType.values()) {
+            statusDTOList.add(
+                    new OrderStatusDTO(
+                            statusType.toString(),
+                            statusType.getName(),
+                            statusType.isView(),
+                            statusType.isPay(),
+                            statusType.isDocumentGet(),
+                            ScheduleService.getInstance().statusCalc(statusType) != null)
+                );
+        }
+        return statusDTOList;
+    }
 }

@@ -187,9 +187,10 @@ angular.module('ndflService').controller('indexController', function ($rootScope
         console.log(location.href.lastIndexOf("#!"))
         console.log(location.href.indexOf("?"))
         if (location.href.indexOf("?") > 0 && location.href.lastIndexOf("#!") > location.href.indexOf("?")) {
-            strPars = location.href.substring(location.href.lastIndexOf("#!"));
+            strPars = location.href.substring(location.href.lastIndexOf("?"),location.href.lastIndexOf("#!"));
+            // alert(strPars)
             console.log(strPars)
-            window.open(location.origin + "/" + strPars, "_self");
+            window.open(location.origin + "/#!/" + strPars, "_self");
             return;
         } else {
             strPars = location.href;
@@ -307,6 +308,6 @@ angular.module('ndflService').controller('indexController', function ($rootScope
     $scope.send_code = function () {
         $location.openPath('/sys/sendCode')
     }
-
     console.log("loan index.js end");
+
 })

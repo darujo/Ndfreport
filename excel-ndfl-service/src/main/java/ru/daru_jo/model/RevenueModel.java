@@ -20,7 +20,7 @@ public class RevenueModel extends MovementModel {
 
 
 
-    public void addExpenditure (ExpenditureModel  expenditureModel){
+    public synchronized void addExpenditure (ExpenditureModel  expenditureModel){
         expenditureModelList.add(expenditureModel);
     }
 }

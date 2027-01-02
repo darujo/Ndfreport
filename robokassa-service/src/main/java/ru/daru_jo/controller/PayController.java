@@ -18,6 +18,7 @@ public class PayController {
 
     private PayService payService;
 // https://tax-flow.ru/?OutSum=2000.00&InvId=11&SignatureValue=86b81acb9755a9770fe277de592503f580ec484b336c76c84d292f9c36fd952d&IsTest=1&Culture=ru#!/
+//    https://localhost/?OutSum=2000.00&InvId=48&SignatureValue=86b81acb9755a9770fe277de592503f580ec484b336c76c84d292f9c36fd952d&IsTest=1&Culture=ru#!/
     @Autowired
     public void setPayService(PayService payService) {
         this.payService = payService;

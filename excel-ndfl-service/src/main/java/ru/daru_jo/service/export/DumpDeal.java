@@ -63,7 +63,7 @@ public class DumpDeal {
 
             OperationType operType = OperationType.BUY_LONG;
             OperationType finalOperTypeLong = operType;
-            expenditureService.findAll(orderAccount, operType.toString()).forEach(expenditure -> addMoveAndMinus(expenditure, finalOperTypeLong, orderAccount.getAccount(), mapDealLong));
+            expenditureService.findAll(orderAccount, operType.toString(),true).forEach(expenditure -> addMoveAndMinus(expenditure, finalOperTypeLong, orderAccount.getAccount(), mapDealLong));
 
             // SHORT
             revenueList = revenueService.findAll(orderAccount, OperationType.SALE_SHORT.toString());
@@ -78,7 +78,7 @@ public class DumpDeal {
 
             operType = OperationType.BUY_SHORT;
             OperationType finalOperTypeShort = operType;
-            expenditureService.findAll(orderAccount, operType.toString()).forEach(expenditure -> addMoveAndMinus(expenditure, finalOperTypeShort, orderAccount.getAccount(), mapDealShort));
+            expenditureService.findAll(orderAccount, operType.toString(),true).forEach(expenditure -> addMoveAndMinus(expenditure, finalOperTypeShort, orderAccount.getAccount(), mapDealShort));
 
             List<String> expenditureTypes = new ArrayList<>();
             List<Bond> bondList;
@@ -124,7 +124,7 @@ public class DumpDeal {
     private void addBondRevenue(OrderAccount orderAccount, AtomicReference<Double> amount, List<String> revenueTypes, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
         List<Bond> bondList = bondService.findAll(orderAccount, revenueTypes);
         bondList.forEach(coupon ->
-                addRevenue(orderAccount, AssetType.BONDS.getType().toString(), coupon.getCode(), getRevenueModel(coupon), amount, mapDeal)
+                addRevenue(orderAccount, AssetType.BONDS.getType().toString(), coupon.getCode(), getRevenueModel(coupon), amount, mapDeal,null)
 
         );
     }
@@ -140,10 +140,10 @@ public class DumpDeal {
     }
 
     private @NonNull RevenueModel addRevenue(OrderAccount orderAccount, Revenue revenue, AtomicReference<Double> amount, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
-        return addRevenue(orderAccount, revenue.getCategory(), revenue.getCompanyName(), getRevenueModel(revenue, OperationType.valueOf(revenue.getOperationType())  ), amount, mapDeal);
+        return addRevenue(orderAccount, revenue.getCategory(), revenue.getCompanyName(), getRevenueModel(revenue, OperationType.valueOf(revenue.getOperationType())  ), amount, mapDeal, revenue.getId());
     }
 
-    private @NonNull RevenueModel addRevenue(OrderAccount orderAccount, String category, String companyName, RevenueModel revenueModel, AtomicReference<Double> amount, Map<String, Map<String, Map<String, Deal>>> mapDeal) {
+    private @NonNull RevenueModel addRevenue(OrderAccount orderAccount, String category, String companyName, RevenueModel revenueModel, AtomicReference<Double> amount, Map<String, Map<String, Map<String, Deal>>> mapDeal, Long revenueId) {
         valuteService.updateCurrObject(revenueModel);
         amount.set(amount.get() + revenueModel.getAmount());
         Map<String, Deal> dealList = mapDeal
@@ -152,6 +152,10 @@ public class DumpDeal {
         Deal deal = dealList.computeIfAbsent(companyName, k -> new Deal(companyName, new LinkedList<>()));
 
         deal.getRevenueList().add(revenueModel);
+        if( revenueId != null) {
+            expenditureService.findAll(orderAccount, null, revenueId).forEach(expenditure -> revenueModel.addExpenditure(getExpenditureModel(expenditure,OperationType.valueOf(expenditure.getOperationType()) )));
+
+        }
         return revenueModel;
     }
 

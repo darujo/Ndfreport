@@ -171,6 +171,20 @@ public class Specifications {
         return ((root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get(field), value));
 
     }
+    public static <T> Specification<@NonNull T> isNull(Specification<@NonNull T> specification, String field, Boolean value) {
+        if (value != null){
+            if(value) {
+                if (specification == null) {
+                    specification = isNull(field);
+                } else {
+                    specification = specification.and(isNull(field));
+                }
+            } else {
+                specification = isNotNull(specification,field, true);
+            }
+        }
+        return specification;
+    }
 
     public static <T> Specification<@NonNull T> isNotNull(Specification<@NonNull T> specification, String field, Boolean value) {
         if (value != null && value) {
@@ -185,6 +199,10 @@ public class Specifications {
 
     private static <T> Specification<@NonNull T> isNotNull(String field) {
         return ((root, query, criteriaBuilder) -> criteriaBuilder.isNotNull(root.get(field)));
+
+    }
+    private static <T> Specification<@NonNull T> isNull(String field) {
+        return ((root, query, criteriaBuilder) -> criteriaBuilder.isNull(root.get(field)));
 
     }
 

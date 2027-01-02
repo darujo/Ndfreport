@@ -38,7 +38,15 @@ angular.module('ndflService').config(function ($routeProvider) {
                 }]
             }
         })
-
+        .when('/order_status', {
+            templateUrl: 'order/order_status.html',
+            controller: 'orderStatusController',
+            resolve: {
+                LazyLoadCtrl: ['$ocLazyLoad', function ($ocLazyLoad) {
+                    return $ocLazyLoad.load('order_status'); // Resolve promise and load before view
+                }]
+            }
+        })
         .when('/pay', {
             templateUrl: 'pay/pay.html',
             controller: 'payController',

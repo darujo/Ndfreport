@@ -18,6 +18,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
 @Service
@@ -44,10 +45,12 @@ public class ParserCSVService {
         try {
             CSVReader csvReader = new CSVReader(reader);
             String[] nextRecord;
+            AtomicReference<Long> revenueId = new AtomicReference<>(null);
+
             // we are going to read data line by line
             while ((nextRecord = csvReader.readNext()) != null) {
                 try {
-                    count = count + parserLine(orderAccount, nextRecord, mapFees);
+                    count = count + parserLine(orderAccount, nextRecord, mapFees,revenueId);
                 } catch (Exception e) {
                     orderAccount.setError(e.getMessage());
                     orderAccountService.save(orderAccount);
@@ -76,14 +79,14 @@ public class ParserCSVService {
     }
 
 
-    private int parserLine(OrderAccount orderAccount, String[] nextRecord, Map<String, Map<LocalDate, Fees>> mapFees) {
+    private int parserLine(OrderAccount orderAccount, String[] nextRecord, Map<String, Map<LocalDate, Fees>> mapFees,AtomicReference<Long> revenueId) {
 
         if (nextRecord.length > 3) {
             if (nextRecord[0].equals("Сделки") || nextRecord[0].equals("Trades")) {
                 if (nextRecord[2].equals("Order")) {
-                    return saveRevenue(orderAccount, nextRecord);
+                    return saveRevenue(orderAccount, nextRecord, revenueId);
                 } else if (nextRecord[2].equals("ClosedLot")) {
-                    return saveExpenditure(orderAccount, nextRecord);
+                    return saveExpenditure(orderAccount, nextRecord, revenueId);
 
                 }
             } else if (nextRecord[0].equals("Statement")
@@ -536,7 +539,7 @@ public class ParserCSVService {
      *                     short
      *                     Trades  ,Data  ,Order            ,Stocks        ,USD     ,AAPL  ,"2024-05-24, 14:46:55",-       ,       2, "190,29","189,98","-380,58","-0,34645725" ,"380,92645725",           0,"-0,62",   O,
      */
-    private int saveRevenue(OrderAccount orderAccount, String[] record) {
+    private int saveRevenue(OrderAccount orderAccount, String[] record, AtomicReference<Long> revenueId) {
         if(Arrays.asList(record[16].split(";")).contains("O")){
             return 0;
         }
@@ -572,7 +575,8 @@ public class ParserCSVService {
                         orderAccount,
                         OperationType.SALE_SHORT.toString());
             }
-            revenueService.save(revenue);
+            revenue = revenueService.save(revenue);
+            revenueId.set(revenue.getId());
             printRecord(record);
             return 1;
         } catch (NumberFormatException e) {
@@ -596,7 +600,7 @@ public class ParserCSVService {
      *                     Trades,  Data,        ClosedLot,        Stocks,     USD,                BA,2023-12-20,        ,    -100,     265.78392866,        ,        ,        ,-26578.392866,  3578.392866,       ,ST
      *
      */
-    private int saveExpenditure(OrderAccount orderAccount, String[] record) {
+    private int saveExpenditure(OrderAccount orderAccount, String[] record, AtomicReference<Long> revenueId) {
         try {
             Expenditure expenditure;
             if (!record[8].startsWith("-")) {
@@ -611,7 +615,8 @@ public class ParserCSVService {
                         parsDouble(record[13]),
                         record[12].isBlank() ? null : parsDouble(record[12]),
                         orderAccount,
-                        OperationType.BUY_LONG.toString());
+                        OperationType.BUY_LONG.toString(),
+                        revenueId.get());
             } else {
                 expenditure = new Expenditure(null,
                         AssetType.getAssert(record[3]).getType().toString(),
@@ -624,7 +629,8 @@ public class ParserCSVService {
                         -1 * parsDouble(record[13]),
                         record[12].isBlank() ? null : parsDouble(record[12]),
                         orderAccount,
-                        OperationType.BUY_SHORT.toString());
+                        OperationType.BUY_SHORT.toString(),
+                        revenueId.get());
             }
             expenditureService.save(expenditure);
             printRecord(record);

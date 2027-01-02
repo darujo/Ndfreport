@@ -58,10 +58,12 @@ angular.module('ndflService').controller('orderListController', function ($scope
         $location.path('/order_add').search({orderId: null});
     };
 
-    $scope.payOrder = function (orderId) {
-        console.log("pay");
-        $location.path('/pay').search({orderId: orderId});
+    $scope.orderStatus = function (orderId) {
+        console.log("orderStatus");
+        $location.path('/order_status').search({orderId: orderId});
     };
+
+
     // $scope.getOrderDoc = function (orderId) {
     //     console.log("getOrderDoc");
     //     window.location =constPatchOrder +'/document?orderId=' +  orderId;
@@ -72,57 +74,6 @@ angular.module('ndflService').controller('orderListController', function ($scope
     //     window.location =constPatchOrder +'/document';
     // };
 
-    $scope.loadDoc = false;
-    $scope.getOrderDoc = function (orderId) {
-        console.log("getOrderDoc")
-
-        if ($scope.loadDoc){
-            alert("Ожидайте обрабатывается запрос")
-            return;
-        }
-        $scope.loadDoc = true;
-        $http.get(constPatchOrder + "/document"
-            , {
-                responseType: 'arraybuffer',
-                params: {
-                    orderId : orderId ? orderId : null
-                    //Required params
-                },
-            }).then(function (response) {
-
-                console.log(response.headers('content-disposition'))
-
-                let downloadLink = document.createElement("a");
-            $scope.loadDoc = false;
-            document.body.appendChild(downloadLink);
-            downloadLink.style.display = "none";
-            console.log(response)
-            let fName = "response.zip";
-            const contentDisposition = response.headers('Content-Disposition');
-            if (contentDisposition) {
-                const fileNameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
-                const matches = fileNameRegex.exec(contentDisposition);
-                if (matches != null && matches[1]) {
-                    fName = matches[1].replace(/['"]/g, '');
-                }
-            }
-            let file = new Blob([response.data], {type: 'application/*'});
-//Blob, client side object created to with holding browser specific download popup, on the URL created with the help of window obj.
-
-            downloadLink.href = (window.URL || window.webkitURL).createObjectURL(file);
-            downloadLink.download = fName;
-            downloadLink.click();
-
-            return response;
-        }, function errorCallback(response) {
-            $scope.loadDoc = false;
-            console.log(response)
-            if ($location.checkAuthorized(response)) {
-                //     alert(response.data.message);
-            }
-
-        });
-    }
 
     // $scope.load = false;
     // $scope.getOrderDoc7778 = function () {

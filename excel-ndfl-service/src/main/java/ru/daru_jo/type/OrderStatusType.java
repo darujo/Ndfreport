@@ -4,30 +4,36 @@ import lombok.Getter;
 
 @Getter
 public enum OrderStatusType implements TypeEnum {
-    NEW("Новый"),
+    NEW("Новый",true,false,false),
 
-    LOAD("Разбор загруженных файлов"),
-    RE_LOAD("Разбор загруженных файлов повторно"),
-    LOAD_ERROR("Ошибка разбора файла"),
+    LOAD("Разбор загруженных файлов",true,false,false),
+    RE_LOAD("Разбор загруженных файлов повторно",true,false,false),
+    LOAD_ERROR("Ошибка разбора файла",false,false,false),
 
-    RE_CALCULATE("Пересчет"),
-    RE_CALCULATE_ERROR("Ошибка пересчета"),
+    RE_CALCULATE("Пересчет",true,false,false),
+    RE_CALCULATE_ERROR("Ошибка пересчета",false,false,false),
 
-    CALCULATE("Расчет"),
-    CALCULATE_ERROR("Ошибка расчет"),
+    CALCULATE("Расчет",true,false,false),
+    CALCULATE_ERROR("Ошибка расчет",false,false,false),
 
-    ACCOUNT("Выставление счета"),
-    PAY("Ожидает оплату"),
+    ACCOUNT("Выставление счета",true,false,false),
+    PAY("Ожидает оплату",true,true,false),
 
-    CALCULATE_YEAR("Расчет за год"),
-    CALCULATE_YEAR_ERROR("Ошибка расчет за год"),
+    CALCULATE_YEAR("Расчет за год",false,false,false),
+    CALCULATE_YEAR_ERROR("Ошибка расчет за год",false,false,false),
 
-    DOCUMENT_PREPARATION("Подготовка документов"),
-    READY("Готов");
+    DOCUMENT_PREPARATION("Подготовка документов",true,false,false),
+    READY("Готов",true,false,true);
 
     private final String name;
+    private final boolean view;
+    private final boolean pay;
+    private final boolean documentGet;
 
-    OrderStatusType(String name) {
+    OrderStatusType(String name, boolean view, boolean pay, boolean documentGet) {
         this.name = name;
+        this.view = view;
+        this.pay = pay;
+        this.documentGet = documentGet;
     }
 }

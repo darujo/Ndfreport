@@ -41,5 +41,7 @@ public class Expenditure implements Movement {
     private OrderAccount orderAccount;
     @Column(name = "operation_type")
     private String operationType;
+    @Column(name = "revenue_id")
+    private Long revenueId;
 
 }

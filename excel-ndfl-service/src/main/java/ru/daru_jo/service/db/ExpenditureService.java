@@ -20,17 +20,29 @@ public class ExpenditureService {
         this.expenditureRepository = expenditureRepository;
     }
 
-    public void save(Expenditure expenditure){
+    public void save(Expenditure expenditure) {
         expenditureRepository.save(expenditure);
     }
 
-    public List<Expenditure> findAll(OrderAccount orderAccount,String type){
+    public List<Expenditure> findAll(OrderAccount orderAccount, String type, Long revenueId) {
+        return findAll(orderAccount,type,revenueId,null);
+    }
+
+    public List<Expenditure> findAll(OrderAccount orderAccount, String type, boolean revenueIdNull) {
+ return findAll(orderAccount,type,null,revenueIdNull);
+    }
+
+    private List<Expenditure> findAll(OrderAccount orderAccount, String type, Long revenueId, Boolean revenueIdNull) {
         Specification<Expenditure> specification = Specification.unrestricted();
-        specification = Specifications.eq(specification,"orderAccount", orderAccount);
-        specification = Specifications.eq(specification,"operationType", type);
+        specification = Specifications.eq(specification, "orderAccount", orderAccount);
+        specification = Specifications.eq(specification, "operationType", type);
+        specification = Specifications.eq(specification, "revenueId", revenueId);
+        specification = Specifications.isNull(specification, "revenueId", revenueIdNull);
+
         return expenditureRepository.findAll(specification, Sort.by("orderAccount").and(Sort.by("category").and(Sort.by("companyName").and(Sort.by("timestamp")))));
     }
-    public void delete(OrderAccount orderAccount){
+
+    public void delete(OrderAccount orderAccount) {
         expenditureRepository.deleteExpenditureByOrderAccount(orderAccount);
     }
 }

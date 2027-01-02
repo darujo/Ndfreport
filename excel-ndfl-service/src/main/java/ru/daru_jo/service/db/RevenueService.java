@@ -20,8 +20,8 @@ public class RevenueService {
         this.revenueRepository = revenueRepository;
     }
 
-    public void save(Revenue revenue){
-        revenueRepository.save(revenue);
+    public Revenue save(Revenue revenue){
+        return revenueRepository.save(revenue);
     }
 
     public List<Revenue> findAll(OrderAccount orderAccount, String type){

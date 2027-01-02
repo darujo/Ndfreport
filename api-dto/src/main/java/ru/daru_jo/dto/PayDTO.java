@@ -8,6 +8,7 @@ public class PayDTO {
     private Long id;
     private String merchantLogin;
     private Long invId;
+    private Long orderId;
     private Double outSum;
     private String description;
     private String signatureValue;
@@ -15,10 +16,11 @@ public class PayDTO {
     private Integer isTest;
     private Boolean isCompleted;
 
-    public PayDTO(Long id, String MerchantLogin, Long orderId, Double OutSum, String description, String SignatureValue, String email, Integer IsTest,Boolean isCompleted) {
+    public PayDTO(Long id, String MerchantLogin, Long orderId, Double OutSum, String description, String SignatureValue, String email, Integer IsTest, Boolean isCompleted) {
         this.id = id;
         this.merchantLogin = MerchantLogin;
-        this.invId = orderId;
+        this.invId = id;
+        this.orderId = orderId;
         this.outSum = OutSum;
         this.description = description;
         this.signatureValue = SignatureValue;
@@ -71,5 +73,10 @@ public class PayDTO {
     public Boolean getIsCompleted() {
         return isCompleted;
     }
-//MerchantLogin=ndflbroker&OutSum=990.00&InvId=12&Description=%EE%EF%E8%F1%E0%ED%E8%E5&SignatureValue=cbe076e81be598fdf4008f305c6639fb&IsTest=1"
+
+    @SuppressWarnings("unused")
+    public Long getOrderId() {
+        return orderId;
+    }
+    //MerchantLogin=ndflbroker&OutSum=990.00&InvId=12&Description=%EE%EF%E8%F1%E0%ED%E8%E5&SignatureValue=cbe076e81be598fdf4008f305c6639fb&IsTest=1"
 }

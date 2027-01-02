@@ -44,7 +44,7 @@ public class ScheduleService implements AutoCloseable {
         return INSTANCE;
     }
 
-    private static int minute;
+    private static int minute = 0 ;
 
     @PostConstruct
     public void init() {
@@ -54,8 +54,11 @@ public class ScheduleService implements AutoCloseable {
             if (consumer != null) {
                 List<Order> orderList = orderService.findAll(statusType);
 
-                orderList.forEach(consumer);
-                minute++;
+                orderList.forEach(order-> {
+                    consumer.accept(order);
+                    minute++;
+                });
+
             }
         }
         minute = 0;
@@ -68,7 +71,7 @@ public class ScheduleService implements AutoCloseable {
         }
     }
 
-    private Consumer<Order> statusCalc(@NonNull OrderStatusType status) {
+    public Consumer<Order> statusCalc(@NonNull OrderStatusType status) {
         if (status.equals(OrderStatusType.LOAD) || status.equals(OrderStatusType.RE_LOAD)) {
             return this::addTaskPars;
         } else if (status.equals(OrderStatusType.CALCULATE)) {
@@ -84,7 +87,7 @@ public class ScheduleService implements AutoCloseable {
     }
 
     public void addTaskPars(Order order) {
-        if (order.getStatus().equals(OrderStatusType.LOAD.toString())) {
+        if (order.getStatus().equals(OrderStatusType.LOAD.toString()) || order.getStatus().equals(OrderStatusType.RE_LOAD.toString())) {
             addTask(getTaskParsFiles(order));
         }
     }

@@ -74,7 +74,7 @@ public class PayService {
 
     public String getHash(Pay pay) {
 //        if (pay.getHash() == null) {
-        String string = merchantLogin + ":" + delZero(pay.getAmount()) + ":" + pay.getOrderId() + ":" + password1;
+        String string = merchantLogin + ":" + delZero(pay.getAmount()) + ":" + pay.getId() + ":" + password1;
         return getHash(string);
 //        }
     }
@@ -134,7 +134,7 @@ public class PayService {
             return false;
         }
 
-        Pay pay = getPay(Long.parseLong(invId));
+        Pay pay = payRepository.findById(Long.parseLong(invId)).orElseThrow();
         if (!pay.getAmount().equals(Double.parseDouble(outSum))){
             return false;
         }

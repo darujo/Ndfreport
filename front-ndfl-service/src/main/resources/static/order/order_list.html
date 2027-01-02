@@ -47,8 +47,7 @@
             <td>{{order.yearList}}</td>
             <td>{{order.statusName}}</td>
             <td>
-                <button ng-if="!load && !order.pay" ng-click="payOrder(order.id)">Оплатить</button>
-                <button ng-if="!load && order.pay" ng-click="getOrderDoc(order.id)">Получить отчет</button>
+                <button ng-click="orderStatus(order.id)">К заказу</button>
             </td>
             <td>
                 <button ng-click="deleteOrder(order.id)">Удалить</button>

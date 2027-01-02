@@ -19,7 +19,7 @@ public class OrderConvertor {
         } catch (NullPointerException ex){
 //            log.warn("Нет статус у заказа {} {}", order.getStatus(), ex.getMessage());
         }
-        return new OrderDTO(order.getId(), order.getUserNik(), order.getTimestamp(), order.getYearList(), pay, order.getStatus(), statusName, order.getDelimDouble());
+        return new OrderDTO(order.getId(), order.getUserNik(), order.getTimestamp(), order.getYearList(), pay, order.getStatus(), statusName, order.getDelimDouble(), order.getCount());
     }
 
     public static Order getOrder(OrderDTO orderDTO, String username) {

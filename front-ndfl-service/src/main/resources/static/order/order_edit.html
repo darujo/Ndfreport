@@ -8,8 +8,8 @@
         <label for="OrderStatus">Статус</label>
         <select class="vvod40 mar5" name="OrderStatus" id="OrderStatus" ng-model="Order.status">
 
-            <option ng-repeat="type in StatusList" ng-value="type.code" value="type.code">
-                {{type.value}}
+            <option ng-repeat="status in StatusList" ng-disabled="statusOption(status)" ng-value="status.code" value="status.code">
+                {{status.name}}
             </option>
 <!--            <option ng-value=null value="">Все</option>-->
         </select>

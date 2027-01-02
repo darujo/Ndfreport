@@ -24,8 +24,9 @@ public class OrderDTO {
 
     private String status;
     private String statusName;
+    private Integer count;
 
-    public OrderDTO(Long id, String userNik, Timestamp timestamp, List<String> yearList, Boolean pay, String status,String statusName, String delimDouble) {
+    public OrderDTO(Long id, String userNik, Timestamp timestamp, List<String> yearList, Boolean pay, String status,String statusName, String delimDouble, Integer count) {
         this.id = id;
         this.userNik = userNik;
         this.timestamp = timestamp;
@@ -34,5 +35,6 @@ public class OrderDTO {
         this.status = status;
         this.statusName = statusName == null ? status : statusName;
         this.delimDouble = delimDouble;
+        this.count = count;
     }
 }
